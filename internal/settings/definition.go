@@ -30,6 +30,12 @@ const (
 	KindString Kind = "string"
 	KindEnum   Kind = "enum"
 	KindJSON   Kind = "json"
+	// KindSecret is a string that is write-only: it is never returned to a
+	// client once stored. A read shows the empty string, and an update that
+	// carries the empty string leaves the stored value untouched, so a form
+	// that round-trips every setting cannot silently erase a secret. Reset is
+	// the one way to clear one, by falling back to the declared default.
+	KindSecret Kind = "secret"
 	// KindLookup is an integer referencing a row of a lookup table (§6). The
 	// referenced table is named by Definition.LookupTable so the frontend can
 	// render a select box without hardcoding the options.
@@ -48,6 +54,7 @@ const (
 	CategoryDisplay     = "display"
 	CategorySecurity    = "security"
 	CategorySystem      = "system"
+	CategoryNotifications = "notifications"
 )
 
 // Constraints is the machine-readable validation contract for one setting.
@@ -778,6 +785,106 @@ var definitions = []Definition{
 		Default:     int64(6),
 		Constraints: Constraints{Min: f64(1), Max: f64(168)},
 	},
+
+	// --------------------------------------------------------- notifications
+	{
+		Key: "notifications.telegram.enabled", Type: KindBool, Category: CategoryNotifications,
+		Label: i18n.N("Enable Telegram notifications"),
+		Description: i18n.N("Send a Telegram message when a monitored tunnel, a forwarding destination " +
+			"or a traffic limit changes state. The panel talks to the Telegram Bot API directly over " +
+			"HTTPS; nothing else is contacted."),
+		Default: false,
+	},
+	{
+		Key: "notifications.telegram.bot_token", Type: KindSecret, Category: CategoryNotifications,
+		Label: i18n.N("Bot token"),
+		Description: i18n.N("The token BotFather gave for the bot. It is write-only: the panel never " +
+			"shows it again after it is saved. Leave the field empty to keep the current token."),
+		Default:     "",
+		Constraints: Constraints{Pattern: "the token from BotFather, kept secret"},
+	},
+	{
+		Key: "notifications.telegram.chat_id", Type: KindString, Category: CategoryNotifications,
+		Label: i18n.N("Chat id"),
+		Description: i18n.N("The chat, channel or group the messages go to. Send one message to the chat " +
+			"first so the bot is able to reach it."),
+		Default:     "",
+		Constraints: Constraints{Pattern: "a chat id such as 123456789 or -1001234567890"},
+	},
+	{
+		Key: "notifications.telegram.api_base", Type: KindString, Category: CategoryNotifications,
+		Label: i18n.N("API base URL"),
+		Description: i18n.N("Base URL of the Telegram Bot API. It must be an https URL on a public host; " +
+			"a private or loopback address is refused. Change it only to use a local Bot API server."),
+		Default:     "https://api.telegram.org",
+		Constraints: Constraints{Pattern: "https://host[:443][/path]"},
+		validate: func(ctx context.Context, v any) error {
+			s, _ := v.(string)
+			_, err := ValidateAPIBaseSyntax(ctx, s)
+			return err
+		},
+	},
+	{
+		Key: "notifications.telegram.template", Type: KindString, Category: CategoryNotifications,
+		Label: i18n.N("Message template"),
+		Description: i18n.N("Plain-text message. Placeholders: {event}, {tunnel}, {interface}, {state}, " +
+			"{from}, {to}, {reason}, {detail}, {scope}, {used}, {limit}, {time}."),
+		Default:     "Tunnel {tunnel} ({interface}) is {state}: {reason}",
+		Constraints: Constraints{Pattern: "known {placeholders} and plain text"},
+		validate:    validateMessageTemplate,
+	},
+	{
+		Key: "notifications.telegram.on_tunnel_down", Type: KindBool, Category: CategoryNotifications,
+		Label:       i18n.N("Notify when a tunnel goes Down"),
+		Description: i18n.N("Send a message when the monitor marks a tunnel Down."),
+		Default:     true,
+	},
+	{
+		Key: "notifications.telegram.on_tunnel_recovery", Type: KindBool, Category: CategoryNotifications,
+		Label:       i18n.N("Notify when a tunnel recovers"),
+		Description: i18n.N("Send a message when a tunnel that was Down or Degraded returns to Up."),
+		Default:     true,
+	},
+	{
+		Key: "notifications.telegram.on_quota", Type: KindBool, Category: CategoryNotifications,
+		Label:       i18n.N("Notify when a traffic limit is reached"),
+		Description: i18n.N("Send a message when the panel stops a tunnel, rule or destination at its traffic limit."),
+		Default:     true,
+	},
+	{
+		Key: "notifications.telegram.on_route_down", Type: KindBool, Category: CategoryNotifications,
+		Label:       i18n.N("Notify when a forwarding destination goes Down"),
+		Description: i18n.N("Send a message when the destination monitor marks a forwarding destination Down."),
+		Default:     true,
+	},
+	{
+		Key: "notifications.telegram.on_route_recovery", Type: KindBool, Category: CategoryNotifications,
+		Label:       i18n.N("Notify when a forwarding destination recovers"),
+		Description: i18n.N("Send a message when a forwarding destination that was Down answers again."),
+		Default:     false,
+	},
+}
+
+// messagePlaceholders is the set of {placeholders} a Telegram message template
+// may use. A template naming anything else is refused at save time rather than
+// rendered with a literal "{placeholder}" in the message an operator reads.
+var messagePlaceholders = map[string]bool{
+	"{event}": true, "{tunnel}": true, "{interface}": true, "{state}": true,
+	"{from}": true, "{to}": true, "{reason}": true, "{detail}": true,
+	"{scope}": true, "{used}": true, "{limit}": true, "{time}": true,
+}
+
+func validateMessageTemplate(ctx context.Context, v any) error {
+	s, _ := v.(string)
+	if strings.TrimSpace(s) == "" {
+		return i18n.Errorf(ctx, "must not be empty")
+	}
+	for _, ph := range templatePlaceholderRe.FindAllString(s, -1) {
+		if !messagePlaceholders[ph] {
+			return i18n.Errorf(ctx, "unknown placeholder %s", ph)
+		}
+	}
+	return nil
 }
 
 func validateInterfaceNameList(ctx context.Context, v any) error {
@@ -1004,7 +1111,7 @@ func (d Definition) coerce(ctx context.Context, raw any) (any, error) {
 		}
 		return n, d.runExtra(ctx, n)
 
-	case KindString:
+	case KindString, KindSecret:
 		s, ok := raw.(string)
 		if !ok {
 			return nil, i18n.Errorf(ctx, "must be a string")

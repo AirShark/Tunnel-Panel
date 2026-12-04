@@ -44,6 +44,7 @@ import (
 	"github.com/drs/gre-panel/internal/safety"
 	"github.com/drs/gre-panel/internal/settings"
 	"github.com/drs/gre-panel/internal/sourcelist"
+	"github.com/drs/gre-panel/internal/telegram"
 	"github.com/drs/gre-panel/internal/tuning"
 	"github.com/drs/gre-panel/internal/tunnel"
 	"github.com/drs/gre-panel/internal/update"
@@ -214,6 +215,11 @@ func run() error {
 	}
 	auditWriter := audit.New(database, log)
 
+	// Telegram notifications. Constructed early so the monitor, the quota
+	// checker and the destination monitor can be told about state changes; it
+	// only ever enqueues, so wiring it into their hot paths never blocks them.
+	notifier := telegram.New(telegram.Deps{Settings: store, Log: log})
+
 	// The system interaction layer. In development mode the fake link manager
 	// stands in for the kernel, so the panel can be run and demonstrated without
 	// root and without touching the host.
@@ -319,6 +325,7 @@ func run() error {
 	// ruleset from the records is what takes a dead backend out of it.
 	routeMonitor := route.NewMonitor(route.MonitorDeps{
 		Repo: routeRepo, Settings: store, Store: routeRepo, Log: log,
+		OnDestinationChange: notifier.RouteDestinationChanged,
 		Reapply: func(ctx context.Context) error {
 			_, err := routeService.ApplyAll(ctx, route.Request{})
 			return err
@@ -406,7 +413,8 @@ func run() error {
 			_, err := routeService.ApplyAll(ctx, route.Request{})
 			return err
 		},
-		Log: log,
+		OnLimit: notifier.QuotaExhausted,
+		Log:     log,
 	})
 	diagService := diag.New(diag.Deps{
 		DB: database, Repo: repo, Links: links, Runner: runner, Settings: store, Log: log,
@@ -436,6 +444,10 @@ func run() error {
 	// A settings change reconfigures live workers without a process restart
 	// (§5.3).
 	store.Subscribe(func(changed []string) { monitorSupervisor.SettingsChanged(changed) })
+	// A tunnel state change raises a Telegram notification, if the operator
+	// turned the feature on. The notifier only enqueues, so the prober never
+	// waits on it.
+	monitorSupervisor.SetTransitionNotifier(notifier.TunnelStateChanged)
 
 	// Whether a newer panel exists, and installing it from the panel itself.
 	// The checker keeps its answer for as long as the interval setting says;
@@ -481,6 +493,7 @@ func run() error {
 		Diag:            diagService,
 		Persist:         persistStore,
 		Updates:         updates,
+		Notifications:   notifier,
 		RuleBackend:     ruleBackend,
 		RouteGuard:      routeGuard,
 		AddressFallback: fallback,
@@ -508,6 +521,12 @@ func run() error {
 		return fmt.Errorf("starting the monitoring supervisor: %w", err)
 	}
 	defer monitorSupervisor.Stop()
+
+	// The Telegram notifier drains its queue on its own goroutine until the
+	// context ends; queued messages are dropped at shutdown, since there is no
+	// one left to deliver to.
+	notifier.Start(ctx)
+	defer notifier.Stop()
 
 	if err := metricsSampler.Start(ctx); err != nil {
 		return fmt.Errorf("starting the metrics sampler: %w", err)

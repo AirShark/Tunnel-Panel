@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/form'
 import { EmptyState, ErrorState, Skeleton, describeError } from '@/components/ui/feedback'
 import { SettingField } from '@/components/settings/SettingField'
+import { TelegramTestCard } from '@/components/settings/TelegramTestCard'
 import { PoolsSection } from '@/components/settings/PoolsSection'
 import { SourceListsSection } from '@/components/settings/SourceListsSection'
 import { TuningSection } from '@/components/settings/TuningSection'
@@ -221,6 +222,8 @@ export default function SettingsPage() {
         return <AccountSection key="account" />
       case 'backup':
         return <BackupSection key="backup" />
+      case 'notifications':
+        return <TelegramTestCard key="notifications" />
     }
   }
 

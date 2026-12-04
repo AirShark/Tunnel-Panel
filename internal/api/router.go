@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -33,6 +34,7 @@ import (
 	"github.com/drs/gre-panel/internal/safety"
 	"github.com/drs/gre-panel/internal/settings"
 	"github.com/drs/gre-panel/internal/sourcelist"
+	"github.com/drs/gre-panel/internal/telegram"
 	"github.com/drs/gre-panel/internal/tuning"
 	"github.com/drs/gre-panel/internal/tunnel"
 	"github.com/drs/gre-panel/internal/update"
@@ -98,6 +100,9 @@ type Deps struct {
 	// without it the update endpoints report the feature as unavailable, which
 	// is the honest answer for a server built without the plumbing.
 	Updates *Updates
+	// Notifications delivers Telegram messages. Optional: without it the test
+	// endpoint reports the feature as unavailable rather than disappearing.
+	Notifications *telegram.Notifier
 	// RuleBackend is what startup concluded about this host's netfilter
 	// interface. It is reported through the capabilities endpoint so the
 	// frontend can explain which one is carrying the forwarding rules.
@@ -151,8 +156,13 @@ type Server struct {
 	diag         *diag.Service
 	persist      *persist.Store
 	updates      *Updates
+	notifications *telegram.Notifier
 	ruleBackend  rules.Detection
 	started      time.Time
+
+	// notifyMu guards notifyLast, the per-account test-message timestamps.
+	notifyMu   sync.Mutex
+	notifyLast map[int64]time.Time
 
 	routeGuard      *safety.RouteGuard
 	addressFallback *address.Fallback
@@ -228,8 +238,10 @@ func New(d Deps) (*Server, error) {
 		diag:         d.Diag,
 		persist:      d.Persist,
 		updates:      d.Updates,
+		notifications: d.Notifications,
 		ruleBackend:  d.RuleBackend,
 		started:      time.Now(),
+		notifyLast:   map[int64]time.Time{},
 
 		routeGuard:      d.RouteGuard,
 		addressFallback: d.AddressFallback,
@@ -547,6 +559,15 @@ func (s *Server) buildRouter() http.Handler {
 					r.Get("/system/metrics", s.handleMetrics)
 					r.Get("/system/metrics/stream", s.handleMetricsStream)
 					r.Get("/system/metrics/history", s.handleMetricsHistory)
+				})
+
+				// Telegram notifications: a manual test message so an operator
+				// can confirm the token, chat and API base before relying on
+				// them. Gated like everything else; without the notifier the
+				// endpoint says so rather than disappearing.
+				r.Group(func(r chi.Router) {
+					r.Use(s.requireNotifications)
+					r.Post("/notifications/telegram/test", s.handleTelegramTest)
 				})
 
 				r.Get("/audit", s.handleAudit)

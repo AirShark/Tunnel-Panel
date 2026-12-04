@@ -7,8 +7,8 @@
 One static binary. No interpreter, no virtualenv, no package manager.
 Every change is previewed before it runs and verified against the kernel after it does.
 
-[![release](https://img.shields.io/github/v/release/DrSaeedHub/Tunnel-Panel?style=flat-square&color=6366f1&label=release)](https://github.com/DrSaeedHub/Tunnel-Panel/releases)
-[![downloads](https://img.shields.io/github/downloads/DrSaeedHub/Tunnel-Panel/total?style=flat-square&color=22c55e&label=downloads)](https://github.com/DrSaeedHub/Tunnel-Panel/releases)
+[![release](https://img.shields.io/github/v/release/AirShark/Tunnel-Panel?style=flat-square&color=6366f1&label=release)](https://github.com/AirShark/Tunnel-Panel/releases)
+[![downloads](https://img.shields.io/github/downloads/AirShark/Tunnel-Panel/total?style=flat-square&color=22c55e&label=downloads)](https://github.com/AirShark/Tunnel-Panel/releases)
 ![platform](https://img.shields.io/badge/platform-linux%20%C2%B7%20amd64%20%C2%B7%20arm64-334155?style=flat-square)
 ![go](https://img.shields.io/badge/go-1.23-00ADD8?style=flat-square)
 ![runtime dependencies](https://img.shields.io/badge/runtime%20dependencies-none-334155?style=flat-square)
@@ -24,7 +24,7 @@ Every change is previewed before it runs and verified against the kernel after i
 ## Install
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/DrSaeedHub/Tunnel-Panel/main/scripts/install.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/AirShark/Tunnel-Panel/main/scripts/install.sh)
 ```
 
 It asks for an admin username, a password, a port and a web path — proposing a random port and
@@ -40,7 +40,7 @@ instead of installing over the top.
 <summary><strong>Unattended installation, every flag, and the exit codes</strong></summary>
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/DrSaeedHub/Tunnel-Panel/main/scripts/install.sh) \
+bash <(curl -Ls https://raw.githubusercontent.com/AirShark/Tunnel-Panel/main/scripts/install.sh) \
   --non-interactive --json \
   --username admin --password '…' --port 8443 --web-path $(openssl rand -hex 12)
 ```
@@ -302,7 +302,7 @@ the server's Ubuntu release — the installer checks and refuses a mismatch. Bot
 a local APT repository, so no installation step reaches the network; the bundle's SHA-256
 manifest is verified before anything touches the system.
 
-Download one from the [releases page](https://github.com/DrSaeedHub/Tunnel-Panel/releases),
+Download one from the [releases page](https://github.com/AirShark/Tunnel-Panel/releases),
 transfer it to the server by any method you like, then:
 
 ```bash

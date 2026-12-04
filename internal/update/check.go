@@ -21,7 +21,7 @@ import (
 // it. A test pins the three literals together, because a release base that
 // disagrees with the installer's would have the panel checking one repository
 // and installing from another.
-const DefaultReleaseBase = "https://github.com/DrSaeedHub/Tunnel-Panel/releases/download"
+const DefaultReleaseBase = "https://github.com/AirShark/Tunnel-Panel/releases/download"
 
 // CLIEnvPath is where the installer records what it installed from. Reading it
 // is how the check follows an installation that came from a fork or a mirror
@@ -187,7 +187,7 @@ func isLocalReleaseBase(base string) bool {
 // an endpoint that cannot answer: a mirror serving the binaries over plain HTTP
 // still publishes its releases here.
 func repositoryOf(base string) string {
-	fallback := "DrSaeedHub/Tunnel-Panel"
+	fallback := "AirShark/Tunnel-Panel"
 	parsed, err := url.Parse(strings.TrimSpace(base))
 	if err != nil || parsed.Host != "github.com" {
 		return fallback

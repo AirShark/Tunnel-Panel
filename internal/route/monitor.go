@@ -93,8 +93,12 @@ type MonitorDeps struct {
 	// suppression actually changed, because rebuilding a ruleset is not free
 	// and a probe that confirms what is already true has changed nothing.
 	Reapply func(ctx context.Context) error
-	Log     *slog.Logger
-	Now     func() time.Time
+	// OnDestinationChange, when set, is told when a destination changes state so
+	// a notification can be raised. It is a narrow callback wired in main and is
+	// never blocked on: what it calls only enqueues.
+	OnDestinationChange func(ruleID int64, title, address string, port int, from, to, detail string)
+	Log                 *slog.Logger
+	Now                 func() time.Time
 }
 
 // Monitor probes the destinations of every rule that asks for it.
@@ -104,6 +108,7 @@ type Monitor struct {
 	settings MonitorSettings
 	store    SuppressionStore
 	reapply  func(ctx context.Context) error
+	onChange func(ruleID int64, title, address string, port int, from, to, detail string)
 	log      *slog.Logger
 	now      func() time.Time
 
@@ -139,7 +144,7 @@ func NewMonitor(d MonitorDeps) *Monitor {
 	}
 	return &Monitor{
 		repo: d.Repo, prober: prober, settings: d.Settings, store: d.Store,
-		reapply: d.Reapply, log: log, now: now,
+		reapply: d.Reapply, onChange: d.OnDestinationChange, log: log, now: now,
 		state: map[int64]*destinationState{},
 	}
 }
@@ -378,6 +383,10 @@ func (m *Monitor) record(rec Record, d model.RouteDestination,
 		m.log.Info("a forwarding destination changed state",
 			"rule", rec.RouteRuleTitle, "destination", fmt.Sprintf("%s:%d", d.Address, d.Port),
 			"from", previous, "to", state.health.State, "detail", result.Detail)
+		if m.onChange != nil {
+			m.onChange(rec.RouteRuleID, rec.RouteRuleTitle, d.Address, int(d.Port),
+				previous, state.health.State, result.Detail)
+		}
 	}
 	state.health.MonitorStateID = monitorStateID(state.health.State)
 	state.failover = config.failover

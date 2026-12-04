@@ -63,13 +63,13 @@ func TestParseVersionRejectsWhatItCannotOrder(t *testing.T) {
 // serve, and the install would then fail on a 404.
 func TestTheRepositoryFollowsTheReleaseBase(t *testing.T) {
 	cases := map[string]string{
-		DefaultReleaseBase: "DrSaeedHub/Tunnel-Panel",
+		DefaultReleaseBase: "AirShark/Tunnel-Panel",
 		"https://github.com/someone/their-fork/releases/download": "someone/their-fork",
 		// Not a GitHub URL, and an offline bundle's local directory: neither
 		// names a repository, and the default is the only place left to ask.
-		"https://mirror.example.com/panel": "DrSaeedHub/Tunnel-Panel",
-		"/opt/gre-panel-bundle/artifacts":  "DrSaeedHub/Tunnel-Panel",
-		"":                                 "DrSaeedHub/Tunnel-Panel",
+		"https://mirror.example.com/panel": "AirShark/Tunnel-Panel",
+		"/opt/gre-panel-bundle/artifacts":  "AirShark/Tunnel-Panel",
+		"":                                 "AirShark/Tunnel-Panel",
 	}
 	for base, want := range cases {
 		if got := repositoryOf(base); got != want {
@@ -123,7 +123,7 @@ func TestAnAvailableUpdateIsReportedWithWhereItCameFrom(t *testing.T) {
 	if status.CheckedAt == "" || status.Error != "" {
 		t.Errorf("a successful check reported %q at %q", status.Error, status.CheckedAt)
 	}
-	if status.Source != "DrSaeedHub/Tunnel-Panel" {
+	if status.Source != "AirShark/Tunnel-Panel" {
 		t.Errorf("source = %q", status.Source)
 	}
 }

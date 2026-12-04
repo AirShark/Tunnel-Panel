@@ -384,7 +384,7 @@ function TunnelTree({ monitor }: { monitor: ReturnType<typeof useMonitorSummary>
  * check and this link all name the same repository and a second spelling of it
  * is a second thing to keep right.
  */
-const PROJECT_NAME = 'DrSaeedHub/Tunnel-Panel'
+const PROJECT_NAME = 'AirShark/Tunnel-Panel'
 const PROJECT_URL = `https://github.com/${PROJECT_NAME}`
 
 const ROUTE_DOT_TONE: Record<RouteHealthState, string> = {

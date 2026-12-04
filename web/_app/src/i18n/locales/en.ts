@@ -835,6 +835,13 @@ export default {
     title: 'Settings',
     search: 'Search settings',
     noMatch: 'No settings match "{{query}}".',
+    notifications: {
+      testTitle: 'Send a test message',
+      testBody:
+        'Save the settings first, then send one message to confirm the token, chat and API base are right.',
+      testAction: 'Send test message',
+      testSent: 'The test message was sent.',
+    },
     category: {
       display: 'Appearance and units',
       tunnel: 'Tunnel defaults',
@@ -846,6 +853,7 @@ export default {
       routes: 'Port forwarding defaults',
       security: 'Security',
       system: 'System',
+      notifications: 'Notifications',
     },
     categoryHelp: {
       display: 'How the panel looks and how figures are expressed.',
@@ -858,6 +866,7 @@ export default {
       routes: 'Values a new forwarding rule starts with, and how relayed traffic is measured. Every one is editable per rule.',
       security: 'Sessions, rate limits and origins.',
       system: 'Retention, reconciliation and housekeeping.',
+      notifications: 'Outbound messages the panel sends to a chat you choose.',
     },
     // The choices an enum setting offers. Without this block the control fell
     // back to the wire token, so a Farsi operator chose between options

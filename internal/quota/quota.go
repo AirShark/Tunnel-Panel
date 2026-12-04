@@ -91,6 +91,11 @@ type Deps struct {
 	StartRule             func(ctx context.Context, routeRuleID int64) error
 	SetDestinationEnabled func(ctx context.Context, destinationID int64, enabled bool) error
 
+	// OnLimit, when set, is told when the panel stops a subject at its limit so a
+	// notification can be raised. It is a narrow callback wired in main and is
+	// never blocked on: what it calls only enqueues.
+	OnLimit func(scope int64, tunnelID, ruleID int64, address string, port, used, limit int64)
+
 	Log *slog.Logger
 	Now func() time.Time
 }
@@ -386,6 +391,10 @@ func (c *Checker) check(ctx context.Context, stored row, now time.Time) (model.Q
 			"scope", subject.ScopeID, "tunnel", subject.TunnelID,
 			"rule", subject.RouteRuleID, "destination", subject.Address,
 			"used_bytes", status.UsedBytes, "limit_bytes", status.LimitBytes)
+		if c.deps.OnLimit != nil {
+			c.deps.OnLimit(subject.ScopeID, subject.TunnelID, subject.RouteRuleID,
+				subject.Address, subject.Port, status.UsedBytes, status.LimitBytes)
+		}
 	}
 	return status, true
 }

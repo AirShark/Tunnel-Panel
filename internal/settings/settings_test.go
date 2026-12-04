@@ -151,6 +151,20 @@ var additionalKeys = []string{
 	"routes.monitor_timeout_seconds",
 	"routes.monitor_failure_threshold",
 	"routes.monitor_recovery_threshold",
+
+	// Telegram notifications. Every value is policy: whether to send at all,
+	// where to send, and which events are worth a message. The bot token is a
+	// write-only secret so it is never handed back to a client.
+	"notifications.telegram.enabled",
+	"notifications.telegram.bot_token",
+	"notifications.telegram.chat_id",
+	"notifications.telegram.api_base",
+	"notifications.telegram.template",
+	"notifications.telegram.on_tunnel_down",
+	"notifications.telegram.on_tunnel_recovery",
+	"notifications.telegram.on_quota",
+	"notifications.telegram.on_route_down",
+	"notifications.telegram.on_route_recovery",
 }
 
 func TestEverySpecifiedKeyIsDeclared(t *testing.T) {
@@ -258,12 +272,13 @@ func TestEveryDefinitionIsComplete(t *testing.T) {
 	validKinds := map[Kind]bool{
 		KindBool: true, KindInt: true, KindFloat: true,
 		KindString: true, KindEnum: true, KindJSON: true, KindLookup: true,
+		KindSecret: true,
 	}
 	validCategories := map[string]bool{
 		CategoryTunnel: true, CategoryAddressing: true, CategoryKeepalive: true,
 		CategoryMonitor: true, CategoryDiagnostics: true, CategoryMetrics: true,
 		CategoryDisplay: true, CategorySecurity: true, CategorySystem: true,
-		CategoryRoutes: true,
+		CategoryRoutes: true, CategoryNotifications: true,
 	}
 
 	for _, d := range Definitions() {
