@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link as RouterLink, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -14,7 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/form'
 import { EmptyState, ErrorState, Skeleton, describeError } from '@/components/ui/feedback'
 import { SettingField } from '@/components/settings/SettingField'
-import { TelegramTestCard } from '@/components/settings/TelegramTestCard'
+import { TelegramTestButton } from '@/components/settings/TelegramTestButton'
 import { PoolsSection } from '@/components/settings/PoolsSection'
 import { SourceListsSection } from '@/components/settings/SourceListsSection'
 import { TuningSection } from '@/components/settings/TuningSection'
@@ -170,22 +170,29 @@ export default function SettingsPage() {
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           {sectionEntries.map((entry) => (
-            <SettingField
-              key={entry.key}
-              entry={entry}
-              value={valueOf(entry)}
-              dirty={Object.prototype.hasOwnProperty.call(draft, entry.key)}
-              error={errors[entry.key]}
-              onChange={(value) =>
-                setDraft((current) => {
-                  const next = { ...current }
-                  // Setting a value back to what is stored is not a change.
-                  if (JSON.stringify(value) === JSON.stringify(entry.value)) delete next[entry.key]
-                  else next[entry.key] = value
-                  return next
-                })
-              }
-            />
+            <Fragment key={entry.key}>
+              <SettingField
+                entry={entry}
+                value={valueOf(entry)}
+                dirty={Object.prototype.hasOwnProperty.call(draft, entry.key)}
+                error={errors[entry.key]}
+                onChange={(value) =>
+                  setDraft((current) => {
+                    const next = { ...current }
+                    // Setting a value back to what is stored is not a change.
+                    if (JSON.stringify(value) === JSON.stringify(entry.value)) delete next[entry.key]
+                    else next[entry.key] = value
+                    return next
+                  })
+                }
+              />
+              {category === 'notifications' &&
+              entry.key === 'notifications.telegram.enabled' ? (
+                <div className="flex items-end">
+                  <TelegramTestButton />
+                </div>
+              ) : null}
+            </Fragment>
           ))}
         </CardContent>
       </Card>
@@ -222,8 +229,6 @@ export default function SettingsPage() {
         return <AccountSection key="account" />
       case 'backup':
         return <BackupSection key="backup" />
-      case 'notifications':
-        return <TelegramTestCard key="notifications" />
     }
   }
 

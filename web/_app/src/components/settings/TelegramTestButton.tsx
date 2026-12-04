@@ -5,18 +5,17 @@ import { Send } from 'lucide-react'
 import { api } from '@/lib/api'
 import { useToast } from '@/providers/ToastProvider'
 import { Button } from '../ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card'
 import { describeError } from '../ui/feedback'
 
 /**
- * A manual test for the Telegram settings above it.
+ * A manual test for the Telegram settings, shown beside the enable switch.
  *
  * The settings are saved first; this sends one message with the current token,
  * chat and API base so an operator can confirm they are right before relying on
  * them. The result is reported as a toast: the endpoint is synchronous, so the
  * answer is the real outcome of one send.
  */
-export function TelegramTestCard() {
+export function TelegramTestButton() {
   const { t } = useTranslation()
   const { toast } = useToast()
 
@@ -29,22 +28,14 @@ export function TelegramTestCard() {
   })
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('settings.notifications.testTitle')}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <p className="text-sm text-muted-foreground">{t('settings.notifications.testBody')}</p>
-        <Button
-          variant="secondary"
-          size="sm"
-          loading={testMutation.isPending}
-          onClick={() => testMutation.mutate()}
-        >
-          <Send className="size-4" aria-hidden="true" />
-          {t('settings.notifications.testAction')}
-        </Button>
-      </CardContent>
-    </Card>
+    <Button
+      variant="secondary"
+      size="sm"
+      loading={testMutation.isPending}
+      onClick={() => testMutation.mutate()}
+    >
+      <Send className="size-4" aria-hidden="true" />
+      {t('settings.notifications.testAction')}
+    </Button>
   )
 }

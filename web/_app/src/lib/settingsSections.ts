@@ -42,7 +42,6 @@ export interface SettingsPageDef {
     | 'database'
     | 'account'
     | 'backup'
-  | 'notifications'
   >
 }
 
@@ -65,7 +64,7 @@ const PAGES: SettingsPageDef[] = [
   { key: 'address', Icon: Globe, labelKey: 'settings.address.title', categories: [], extras: ['address'] },
   { key: 'database', Icon: Database, labelKey: 'settings.database.title', categories: [], extras: ['database'] },
   { key: 'account', Icon: KeyRound, labelKey: 'settings.account.title', categories: [], extras: ['account', 'backup'] },
-  { key: 'notifications', Icon: Bell, labelKey: 'settings.category.notifications', categories: ['notifications'], extras: ['notifications'] },
+  { key: 'notifications', Icon: Bell, labelKey: 'settings.category.notifications', categories: ['notifications'], extras: [] },
 ]
 
 /**
