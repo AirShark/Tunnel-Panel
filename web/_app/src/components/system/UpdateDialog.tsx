@@ -1,13 +1,11 @@
-import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AlertTriangle, CheckCircle2, Download, ExternalLink, History, Loader2, RefreshCw } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Download, ExternalLink, Loader2, RefreshCw } from 'lucide-react'
 
 import { panelUrl, servedVersion } from '@/lib/bootstrap'
 import { useUpdate } from '@/providers/UpdateProvider'
 import { usePreferences } from '@/providers/PreferencesProvider'
 import { formatDateTime } from '@/lib/format'
 import { Button } from '../ui/button'
-import { Select } from '../ui/form'
 import { Badge, describeError } from '../ui/feedback'
 import {
   Dialog,
@@ -80,7 +78,6 @@ export function UpdateDialog() {
           {showDone ? <SucceededBody /> : null}
           {showFailed ? <FailedBody /> : null}
           {showOffer ? <OfferBody /> : null}
-          {!running ? <RollbackBody /> : null}
 
           {/* The panel itself could not be asked — a session that has just
               expired, or a panel that is already restarting. Distinct from a
@@ -260,62 +257,6 @@ function SucceededBody() {
           the old one until it is reloaded. */}
       <p className="text-sm text-muted-foreground">{t('update.dialog.reloadHint')}</p>
       <UpdateLog />
-    </div>
-  )
-}
-
-/**
- * Rolling back to a specific release.
- *
- * The installer already accepts any release tag, so this is only a picker over
- * the repository's releases: the operator chooses one and the ordinary update
- * flow installs it, exactly as "install latest" does.
- */
-function RollbackBody() {
-  const { t } = useTranslation()
-  const { status, releases, isLoadingReleases, start, isStarting } = useUpdate()
-  const current = status?.current_version ?? ''
-  const [selected, setSelected] = useState('')
-
-  // Default to the newest release that is not the one already running, so the
-  // button is useful the moment the list arrives.
-  useEffect(() => {
-    if (selected || !releases.length) return
-    const pick = releases.find((r) => r.version !== current) ?? releases[0]
-    setSelected(pick.version)
-  }, [releases, current, selected])
-
-  if (!status?.can_apply) return null
-
-  const options = releases.map((r) => ({
-    value: r.version,
-    label: r.prerelease ? `${r.version} (${t('update.rollback.prerelease')})` : r.version,
-  }))
-
-  return (
-    <div className="space-y-2 border-t border-border/60 pt-3">
-      <p className="text-xs font-medium">{t('update.rollback.title')}</p>
-      {isLoadingReleases && !releases.length ? (
-        <p className="text-xs text-muted-foreground">{t('update.rollback.loading')}</p>
-      ) : null}
-      {!isLoadingReleases && !releases.length ? (
-        <p className="text-xs text-muted-foreground">{t('update.rollback.empty')}</p>
-      ) : null}
-      {releases.length ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <Select value={selected} onValueChange={setSelected} options={options} />
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={!selected || selected === current}
-            loading={isStarting}
-            onClick={() => start(selected)}
-          >
-            <History className="size-4" aria-hidden="true" />
-            {t('update.rollback.action', { version: selected })}
-          </Button>
-        </div>
-      ) : null}
     </div>
   )
 }
