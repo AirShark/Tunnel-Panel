@@ -175,9 +175,15 @@ type SchemaEntry struct {
 	Value any `json:"value"`
 }
 
+// SecretMask is what a secret setting's value reads as in the schema once one
+// is stored: a fixed mask, never the secret itself. Sending it back -- or
+// sending nothing -- is the same request: keep the stored value.
+const SecretMask = "••••••••"
+
 // Schema returns the metadata for every setting with its current value. A
-// secret's value is masked to the empty string, so the schema the frontend
-// renders from never carries one.
+// secret is never carried: a stored one reads as SecretMask, an unset one as
+// the empty string, so the schema the frontend renders from shows that a token
+// is set without ever revealing it.
 func (s *Store) Schema() []SchemaEntry {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -185,7 +191,11 @@ func (s *Store) Schema() []SchemaEntry {
 	for _, d := range definitions {
 		value := s.values[d.Key]
 		if d.Type == KindSecret {
-			value = ""
+			if stored, _ := s.values[d.Key].(string); stored != "" {
+				value = SecretMask
+			} else {
+				value = ""
+			}
 		}
 		out = append(out, SchemaEntry{Definition: d, Value: value})
 	}
@@ -293,11 +303,12 @@ func (s *Store) Validate(ctx context.Context, updates map[string]any) (map[strin
 			errs[key] = i18n.T(ctx, "unknown setting")
 			continue
 		}
-		// A secret is write-only: an empty value means "leave the stored one
-		// alone", so a settings form that sends every field back cannot erase
-		// a token the operator never retyped. Reset is how a secret is cleared.
+		// A secret is write-only: an empty value -- or the mask the schema
+		// shows for a stored one -- means "leave the stored one alone", so a
+		// settings form that sends every field back cannot erase a token the
+		// operator never retyped. Reset is how a secret is cleared.
 		if def.Type == KindSecret {
-			if s, isStr := raw.(string); isStr && s == "" {
+			if s, isStr := raw.(string); isStr && (s == "" || s == SecretMask) {
 				continue
 			}
 		}

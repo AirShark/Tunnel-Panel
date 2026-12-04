@@ -816,3 +816,55 @@ func TestRenderNamingTemplate(t *testing.T) {
 func containsFold(haystack, needle string) bool {
 	return strings.Contains(strings.ToLower(haystack), strings.ToLower(needle))
 }
+
+// A secret is write-only: reads never carry it, the schema shows a fixed mask
+// once one is stored, and sending that mask (or nothing) keeps the stored value
+// rather than erasing it.
+func TestSecretIsWriteOnlyAndMasked(t *testing.T) {
+	ctx, _, store := newTestStore(t)
+	const key = "notifications.telegram.bot_token"
+
+	schemaValue := func() any {
+		for _, entry := range store.Schema() {
+			if entry.Definition.Key == key {
+				return entry.Value
+			}
+		}
+		t.Fatalf("schema has no entry for %s", key)
+		return nil
+	}
+
+	if got := schemaValue(); got != "" {
+		t.Errorf("an unset secret reads as %v in the schema, want empty", got)
+	}
+
+	if _, err := store.Update(ctx, map[string]any{key: "SECRET123"}, nil); err != nil {
+		t.Fatalf("storing the secret failed: %v", err)
+	}
+	if v, _ := store.Get(key); v != "" {
+		t.Errorf("Get returned the secret %v, want it masked", v)
+	}
+	if got := store.Secret(key); got != "SECRET123" {
+		t.Errorf("Secret = %q, want the stored token", got)
+	}
+	if got := schemaValue(); got != SecretMask {
+		t.Errorf("a stored secret reads as %v in the schema, want the mask %q", got, SecretMask)
+	}
+
+	// The mask and the empty string both mean "keep the stored one".
+	for _, keep := range []any{SecretMask, ""} {
+		if _, err := store.Update(ctx, map[string]any{key: keep}, nil); err != nil {
+			t.Fatalf("update with %v failed: %v", keep, err)
+		}
+		if got := store.Secret(key); got != "SECRET123" {
+			t.Errorf("update with %v changed the token to %q", keep, got)
+		}
+	}
+
+	if _, err := store.Update(ctx, map[string]any{key: "NEWTOKEN"}, nil); err != nil {
+		t.Fatalf("rotating the secret failed: %v", err)
+	}
+	if got := store.Secret(key); got != "NEWTOKEN" {
+		t.Errorf("after rotation Secret = %q, want NEWTOKEN", got)
+	}
+}
