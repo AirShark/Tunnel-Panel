@@ -206,6 +206,13 @@ export default {
   },
 
   update: {
+    rollback: {
+      title: 'بازگشت به یک نسخه',
+      action: 'نصب {{version}}',
+      loading: 'در حال بارگذاری نسخه‌ها…',
+      empty: 'هیچ نسخه‌ای بارگذاری نشد.',
+      prerelease: 'پیش‌انتشار',
+    },
     source: 'بررسی‌شده در برابر',
     checkedAt: 'آخرین بررسی',
     notes: 'یادداشت‌های انتشار',

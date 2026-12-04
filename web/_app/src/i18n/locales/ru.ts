@@ -588,6 +588,16 @@ export default {
     },
   },
 
+  update: {
+    rollback: {
+      title: 'Откат к версии',
+      action: 'Установить {{version}}',
+      loading: 'Загрузка релизов…',
+      empty: 'Не удалось загрузить релизы.',
+      prerelease: 'пред-релиз',
+    },
+  },
+
   audit: {
     title: 'История',
     subtitle: 'Каждое изменение, сделанное через эту панель',

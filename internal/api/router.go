@@ -350,6 +350,7 @@ func (s *Server) buildRouter() http.Handler {
 					r.Use(s.requireUpdates)
 
 					r.Get("/system/update", s.handleUpdateStatus)
+					r.Get("/system/update/releases", s.handleUpdateReleases)
 					r.Post("/system/update/check", s.handleUpdateCheck)
 					r.Post("/system/update", s.handleUpdateStart)
 				})

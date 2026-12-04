@@ -205,6 +205,13 @@ export default {
   },
 
   update: {
+    rollback: {
+      title: 'Roll back to a version',
+      action: 'Install {{version}}',
+      loading: 'Loading releases…',
+      empty: 'No releases could be loaded.',
+      prerelease: 'pre-release',
+    },
     source: 'Checked against',
     checkedAt: 'Last checked',
     notes: 'Release notes',

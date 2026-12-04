@@ -84,6 +84,13 @@ export interface UpdateRelease {
   url?: string
   published_at?: string
   notes?: string
+  /** A release the repository published as a pre-release. */
+  prerelease?: boolean
+}
+
+/** The repository's releases, newest first, for the rollback picker. */
+export interface UpdateReleasesResponse {
+  releases: UpdateRelease[]
 }
 
 /**
