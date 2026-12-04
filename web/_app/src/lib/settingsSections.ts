@@ -16,8 +16,6 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-import { TelegramTestCard } from '@/components/settings/TelegramTestCard'
-
 /**
  * One page of Settings.
  *
