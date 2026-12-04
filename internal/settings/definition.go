@@ -637,11 +637,11 @@ var definitions = []Definition{
 
 	// --------------------------------------------------------------- display
 	{
-		Key: "display.language", Type: KindString, Category: CategoryDisplay,
+		Key: "display.language", Type: KindEnum, Category: CategoryDisplay,
 		Label:       i18n.N("Interface language"),
 		Description: i18n.N("Interface language as a BCP 47 tag, for example en or fa."),
 		Default:     "en",
-		Constraints: Constraints{Pattern: `^[a-z]{2}(-[A-Za-z0-9]{2,8})?$`},
+		Constraints: Constraints{EnumValues: []string{"en", "fa", "ru"}},
 		validate: func(ctx context.Context, v any) error {
 			s, _ := v.(string)
 			if !languageRe.MatchString(s) {

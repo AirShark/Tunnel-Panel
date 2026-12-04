@@ -863,6 +863,11 @@ export default {
         },
       },
       display: {
+        language: {
+          en: 'English',
+          fa: 'فارسی',
+          ru: 'Русский',
+        },
         theme: {
           system: 'پیروی از سامانه',
           light: 'روشن',

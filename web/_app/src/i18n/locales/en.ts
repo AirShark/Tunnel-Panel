@@ -881,6 +881,11 @@ export default {
         },
       },
       display: {
+        language: {
+          en: 'English',
+          fa: 'Farsi',
+          ru: 'Russian',
+        },
         theme: {
           system: 'Follow the system',
           light: 'Light',
