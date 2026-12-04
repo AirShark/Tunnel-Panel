@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowUpCircle, History, Plus, RefreshCw } from 'lucide-react'
+import { ArrowUpCircle, Plus, RefreshCw } from 'lucide-react'
 
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -14,7 +14,6 @@ import { usePreferences } from '@/providers/PreferencesProvider'
 import { useUpdate } from '@/providers/UpdateProvider'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Select } from '@/components/ui/form'
 import { Badge, EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback'
 import { Technical } from '@/components/ui/technical'
 import { StaleWrapper } from '@/components/layout/LiveIndicator'
@@ -190,75 +189,14 @@ function SystemStrip() {
   // The machine's identity plate: a quiet strip on the plate itself rather
   // than another card competing with the instruments above it.
   return (
-    <div className="border-t border-border/60 px-1 pt-4 text-xs">
-      <RollbackRow />
-      <div className="mt-2 flex flex-wrap gap-x-8 gap-y-2">
-        {items.map(([label, value]) => (
-          <div key={label} className="min-w-0">
-            <dt className="text-2xs text-muted-foreground">{label}</dt>
-            <dd className="truncate font-medium">{value}</dd>
-          </div>
-        ))}
-        <span className="sr-only">{formatCount(info.runtime.pid, digits, language)}</span>
-      </div>
-    </div>
-  )
-}
-
-/**
- * Rolling back to a specific release, beside the machine's identity.
- *
- * The installer already accepts any release tag, so this is only a picker over
- * the repository's releases: the operator chooses one and the ordinary update
- * flow installs it, exactly as "install latest" does. It lives here rather than
- * in the update dialog because the version plate is where an operator looks to
- * answer "what is this running" — and "what did it run before".
- */
-function RollbackRow() {
-  const { t } = useTranslation()
-  const { status, releases, isLoadingReleases, start, isStarting } = useUpdate()
-  const current = status?.current_version ?? ''
-  const [selected, setSelected] = useState('')
-
-  // Default to the newest release that is not the one already running, so the
-  // button is useful the moment the list arrives.
-  useEffect(() => {
-    if (selected || !releases.length) return
-    const pick = releases.find((r) => r.version !== current) ?? releases[0]
-    setSelected(pick.version)
-  }, [releases, current, selected])
-
-  if (!status?.can_apply) return null
-
-  const options = releases.map((r) => ({
-    value: r.version,
-    label: r.prerelease ? `${r.version} (${t('update.rollback.prerelease')})` : r.version,
-  }))
-
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="text-2xs text-muted-foreground">{t('update.rollback.title')}</span>
-      {isLoadingReleases && !releases.length ? (
-        <span className="text-2xs text-muted-foreground">{t('update.rollback.loading')}</span>
-      ) : null}
-      {!isLoadingReleases && !releases.length ? (
-        <span className="text-2xs text-muted-foreground">{t('update.rollback.empty')}</span>
-      ) : null}
-      {releases.length ? (
-        <>
-          <Select value={selected} onValueChange={setSelected} options={options} />
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={!selected || selected === current}
-            loading={isStarting}
-            onClick={() => start(selected)}
-          >
-            <History className="size-4" aria-hidden="true" />
-            {t('update.rollback.action', { version: selected })}
-          </Button>
-        </>
-      ) : null}
+    <div className="flex flex-wrap gap-x-8 gap-y-2 border-t border-border/60 px-1 pt-4 text-xs">
+      {items.map(([label, value]) => (
+        <div key={label} className="min-w-0">
+          <dt className="text-2xs text-muted-foreground">{label}</dt>
+          <dd className="truncate font-medium">{value}</dd>
+        </div>
+      ))}
+      <span className="sr-only">{formatCount(info.runtime.pid, digits, language)}</span>
     </div>
   )
 }
