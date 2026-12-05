@@ -175,5 +175,18 @@ func init() {
 		// internal/api/sourcelists.go
 		"Source lists are not available on this instance.": "Списки источников недоступны на этом экземпляре.",
 		"That is not a source list identifier.": "Это не идентификатор списка источников.",
+
+		// internal/validate/validate.go: ERSPAN and BareUDP fields
+		"The ERSPAN version must be 1 or 2.": "Версия ERSPAN должна быть 1 или 2.",
+		"The ERSPAN index must be between 0 and %d.": "Индекс ERSPAN должен быть от 0 до %d.",
+		"The ERSPAN hardware identifier must be between 0 and %d.": "Идентификатор оборудования ERSPAN должен быть от 0 до %d.",
+		"The ERSPAN direction must be \"ingress\" or \"egress\".": "Направление ERSPAN должно быть «ingress» или «egress».",
+		"The BareUDP port must be between 1 and 65535.": "Порт BareUDP должен быть от 1 до 65535.",
+		"The BareUDP source port must be between 0 and 65535.": "Исходный порт BareUDP должен быть от 0 до 65535.",
+		"The BareUDP ethertype must be a hexadecimal value such as 0x88be.": "Ethertype BareUDP должен быть шестнадцатеричным значением, например 0x88be.",
+
+		// internal/validate/mtu.go: non-GRE overhead terms
+		"UDP header":    "Заголовок UDP",
+		"ERSPAN header": "Заголовок ERSPAN",
 	})
 }

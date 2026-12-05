@@ -70,6 +70,14 @@ func (n *Netlink) Capabilities() Capabilities {
 			}
 			continue
 		}
+		if !IsGREFamilyKind(kind) {
+			types[kind] = TypeSupport{
+				Supported: false, Manager: ManagerIP,
+				Note: i18n.P("served through the ip command, because the netlink library does not carry " +
+					"this tunnel type"),
+			}
+			continue
+		}
 		types[kind] = TypeSupport{Supported: available, Manager: ManagerNetlink}
 	}
 	return Capabilities{
@@ -84,6 +92,8 @@ func unsupported(ctx context.Context, spec TunnelSpec) error {
 	switch {
 	case IsIPv6Kind(spec.Kind):
 		return i18n.Errorf(ctx, "%w: the netlink library does not carry the IPv6 GRE attributes", ErrUnsupported)
+	case !IsGREFamilyKind(spec.Kind):
+		return i18n.Errorf(ctx, "%w: the netlink library does not carry the %s tunnel type", ErrUnsupported, spec.Kind)
 	case spec.FwMark != nil:
 		return i18n.Errorf(ctx, "%w: the netlink library does not carry the tunnel firewall mark", ErrUnsupported)
 	case spec.IsIgnoreDf:

@@ -103,6 +103,17 @@ type Tunnel struct {
 	TrafficClass *string `json:"traffic_class"`
 	FlowLabel    *string `json:"flow_label"`
 
+	// ERSPAN tunnel modes only (erspan-version/index/direction/hardware-id).
+	ErspanVersion    *int64  `json:"erspan_version"`
+	ErspanIndex      *int64  `json:"erspan_index"`
+	ErspanDirection  *string `json:"erspan_direction"`
+	ErspanHardwareID *int64  `json:"erspan_hardware_id"`
+
+	// BareUDP tunnel modes only (port/src-port/ethertype).
+	BareUDPPort      *int64  `json:"bareudp_port"`
+	BareUDPSrcPort   *int64  `json:"bareudp_src_port"`
+	BareUDPEtherType *string `json:"bareudp_ethertype"`
+
 	AddressPoolID   *int64 `json:"address_pool_id"`
 	IsEnabled       bool   `json:"is_enabled"`
 	IsManaged       bool   `json:"is_managed"`

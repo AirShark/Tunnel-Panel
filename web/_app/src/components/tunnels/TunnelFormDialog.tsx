@@ -70,6 +70,25 @@ const MAX_ENCAP_LIMIT = 255
 /** The tunnel types whose outer header is IPv6, and so have these two fields. */
 const IPV6_TUNNEL_TYPES: number[] = [TunnelType.IP6GRE, TunnelType.IP6GRETAP]
 
+/** The tunnel types that carry ERSPAN-specific fields. */
+const ERSPAN_TUNNEL_TYPES: number[] = [TunnelType.ERSPAN]
+
+/** The tunnel types that carry BareUDP-specific fields. */
+const BAREUDP_TUNNEL_TYPES: number[] = [TunnelType.BAREUDP]
+
+/** The fields that only appear for one tunnel type, and so are placed conditionally. */
+const TYPE_SPECIFIC_FIELDS = new Set([
+  'hop_limit',
+  'encap_limit',
+  'erspan_version',
+  'erspan_index',
+  'erspan_direction',
+  'erspan_hardware_id',
+  'bareudp_port',
+  'bareudp_src_port',
+  'bareudp_ethertype',
+])
+
 /** The fields whose inputs live in the Advanced panel, which starts closed. */
 const ADVANCED_FIELDS = new Set([
   'ikey',
@@ -83,6 +102,13 @@ const ADVANCED_FIELDS = new Set([
   'tx_queue_length',
   'hop_limit',
   'encap_limit',
+  'erspan_version',
+  'erspan_index',
+  'erspan_direction',
+  'erspan_hardware_id',
+  'bareudp_port',
+  'bareudp_src_port',
+  'bareudp_ethertype',
   'persistence_type_id',
 ])
 
@@ -385,7 +411,12 @@ export function TunnelFormDialog({
     'remote_endpoint',
     ...[...ADVANCED_FIELDS].filter(
       (field) =>
-        (field !== 'hop_limit' && field !== 'encap_limit') || IPV6_TUNNEL_TYPES.includes(form.tunnel_type_id),
+        !TYPE_SPECIFIC_FIELDS.has(field) ||
+        (field === 'hop_limit' || field === 'encap_limit'
+          ? IPV6_TUNNEL_TYPES.includes(form.tunnel_type_id)
+          : field.startsWith('erspan_')
+            ? ERSPAN_TUNNEL_TYPES.includes(form.tunnel_type_id)
+            : BAREUDP_TUNNEL_TYPES.includes(form.tunnel_type_id)),
     ),
     ...(manualAddressing
       ? ['addresses', 'addresses.0.address', 'addresses.0.prefix_length', 'addresses.0.peer_address']
@@ -748,6 +779,167 @@ export function TunnelFormDialog({
                         onChange={(event) =>
                           set('encap_limit', event.target.value === '' ? null : Number(event.target.value))
                         }
+                      />
+                    )}
+                  </Field>
+                </>
+              ) : null}
+
+              {/*
+                ERSPAN carries its own version, index, direction and hardware
+                identifier. They appear only when an ERSPAN tunnel is selected,
+                the same way the IPv6 fields appear only for the IPv6 variants.
+              */}
+              {ERSPAN_TUNNEL_TYPES.includes(form.tunnel_type_id) ? (
+                <>
+                  <Field
+                    label={t('tunnel.fields.erspanVersion')}
+                    description={t('tunnel.help.erspanVersion')}
+                    error={fieldErrors['erspan_version']}
+                  >
+                    {(props) => (
+                      <Input
+                        {...props}
+                        type="number"
+                        inputMode="numeric"
+                        dir="ltr"
+                        className="tabular text-start"
+                        min={1}
+                        max={2}
+                        value={form.erspan_version ?? ''}
+                        onChange={(event) =>
+                          set('erspan_version', event.target.value === '' ? null : Number(event.target.value))
+                        }
+                      />
+                    )}
+                  </Field>
+
+                  <Field
+                    label={t('tunnel.fields.erspanIndex')}
+                    description={t('tunnel.help.erspanIndex')}
+                    error={fieldErrors['erspan_index']}
+                  >
+                    {(props) => (
+                      <Input
+                        {...props}
+                        type="number"
+                        inputMode="numeric"
+                        dir="ltr"
+                        className="tabular text-start"
+                        min={0}
+                        max={MAX_FWMARK}
+                        value={form.erspan_index ?? ''}
+                        onChange={(event) =>
+                          set('erspan_index', event.target.value === '' ? null : Number(event.target.value))
+                        }
+                      />
+                    )}
+                  </Field>
+
+                  <Field
+                    label={t('tunnel.fields.erspanDirection')}
+                    description={t('tunnel.help.erspanDirection')}
+                    error={fieldErrors['erspan_direction']}
+                  >
+                    {(props) => (
+                      <Select
+                        id={props.id}
+                        value={form.erspan_direction || 'ingress'}
+                        onValueChange={(value) => set('erspan_direction', value)}
+                        options={[
+                          { value: 'ingress', label: t('tunnel.erspanDirection.ingress') },
+                          { value: 'egress', label: t('tunnel.erspanDirection.egress') },
+                        ]}
+                      />
+                    )}
+                  </Field>
+
+                  <Field
+                    label={t('tunnel.fields.erspanHardwareId')}
+                    description={t('tunnel.help.erspanHardwareId')}
+                    error={fieldErrors['erspan_hardware_id']}
+                  >
+                    {(props) => (
+                      <Input
+                        {...props}
+                        type="number"
+                        inputMode="numeric"
+                        dir="ltr"
+                        className="tabular text-start"
+                        min={0}
+                        max={MAX_FWMARK}
+                        value={form.erspan_hardware_id ?? ''}
+                        onChange={(event) =>
+                          set('erspan_hardware_id', event.target.value === '' ? null : Number(event.target.value))
+                        }
+                      />
+                    )}
+                  </Field>
+                </>
+              ) : null}
+
+              {/*
+                BareUDP carries a destination port, source port and ethertype
+                instead of a GRE header. They appear only when a BareUDP tunnel
+                is selected.
+              */}
+              {BAREUDP_TUNNEL_TYPES.includes(form.tunnel_type_id) ? (
+                <>
+                  <Field
+                    label={t('tunnel.fields.bareudpPort')}
+                    description={t('tunnel.help.bareudpPort')}
+                    error={fieldErrors['bareudp_port']}
+                  >
+                    {(props) => (
+                      <Input
+                        {...props}
+                        type="number"
+                        inputMode="numeric"
+                        dir="ltr"
+                        className="tabular text-start"
+                        min={1}
+                        max={65535}
+                        value={form.bareudp_port ?? ''}
+                        onChange={(event) =>
+                          set('bareudp_port', event.target.value === '' ? null : Number(event.target.value))
+                        }
+                      />
+                    )}
+                  </Field>
+
+                  <Field
+                    label={t('tunnel.fields.bareudpSrcPort')}
+                    description={t('tunnel.help.bareudpSrcPort')}
+                    error={fieldErrors['bareudp_src_port']}
+                  >
+                    {(props) => (
+                      <Input
+                        {...props}
+                        type="number"
+                        inputMode="numeric"
+                        dir="ltr"
+                        className="tabular text-start"
+                        min={0}
+                        max={65535}
+                        value={form.bareudp_src_port ?? ''}
+                        onChange={(event) =>
+                          set('bareudp_src_port', event.target.value === '' ? null : Number(event.target.value))
+                        }
+                      />
+                    )}
+                  </Field>
+
+                  <Field
+                    label={t('tunnel.fields.bareudpEtherType')}
+                    description={t('tunnel.help.bareudpEtherType')}
+                    error={fieldErrors['bareudp_ethertype']}
+                  >
+                    {(props) => (
+                      <TechnicalInput
+                        {...props}
+                        value={form.bareudp_ethertype ?? ''}
+                        onChange={(event) => set('bareudp_ethertype', event.target.value)}
+                        placeholder="0x88be"
                       />
                     )}
                   </Field>
@@ -1469,6 +1661,13 @@ function defaultsFrom(settings: Record<string, unknown>, used?: Set<number>): Fo
     tx_queue_length: null,
     hop_limit: null,
     encap_limit: null,
+    erspan_version: null,
+    erspan_index: null,
+    erspan_direction: '',
+    erspan_hardware_id: null,
+    bareudp_port: null,
+    bareudp_src_port: null,
+    bareudp_ethertype: '',
     address_pool_id: numberOf(settings['addressing.default_pool_id']) ?? null,
     addresses: [],
     is_enabled: true,
@@ -1502,6 +1701,13 @@ function formFromTunnel(tunnel: Tunnel): FormState {
     tx_queue_length: tunnel.tx_queue_length,
     hop_limit: tunnel.hop_limit,
     encap_limit: tunnel.encap_limit,
+    erspan_version: tunnel.erspan_version,
+    erspan_index: tunnel.erspan_index,
+    erspan_direction: tunnel.erspan_direction ?? '',
+    erspan_hardware_id: tunnel.erspan_hardware_id,
+    bareudp_port: tunnel.bareudp_port,
+    bareudp_src_port: tunnel.bareudp_src_port,
+    bareudp_ethertype: tunnel.bareudp_ethertype ?? '',
     address_pool_id: tunnel.address_pool_id,
     addresses: (tunnel.addresses ?? []).map((address) => ({
       address: address.address,
@@ -1549,6 +1755,16 @@ export function toPatch(form: FormState, manual: boolean): Record<string, unknow
     is_path_mtu_discovery: form.is_path_mtu_discovery,
     is_ignore_df: form.is_ignore_df,
     is_enabled: form.is_enabled,
+    // The type-specific fields are always sent (null/empty means unset), so the
+    // backend can tell "not mentioned" from "cleared" the same way it does for
+    // the monitoring overrides.
+    erspan_version: form.erspan_version ?? null,
+    erspan_index: form.erspan_index ?? null,
+    erspan_direction: form.erspan_direction || '',
+    erspan_hardware_id: form.erspan_hardware_id ?? null,
+    bareudp_port: form.bareudp_port ?? null,
+    bareudp_src_port: form.bareudp_src_port ?? null,
+    bareudp_ethertype: form.bareudp_ethertype || '',
     // Always sent, unlike interface_name/bind_device below: display_name has
     // no "leave it alone" empty meaning, so clearing the field in the form
     // must clear it on the tunnel too.

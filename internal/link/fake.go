@@ -247,6 +247,10 @@ func (f *Fake) Create(ctx context.Context, spec TunnelSpec) error {
 			BindDevice: spec.BindDevice, FwMark: spec.FwMark,
 			HopLimit: spec.HopLimit, EncapLimit: spec.EncapLimit,
 			TrafficClass: spec.TrafficClass, FlowLabel: spec.FlowLabel,
+			ErspanVersion: spec.ErspanVersion, ErspanIndex: spec.ErspanIndex,
+			ErspanDirection: spec.ErspanDirection, ErspanHardwareID: spec.ErspanHardwareID,
+			BareUDPPort: spec.BareUDPPort, BareUDPSrcPort: spec.BareUDPSrcPort,
+			BareUDPEtherType: spec.BareUDPEtherType,
 		},
 	}
 	f.links[spec.Name] = l

@@ -29,13 +29,91 @@ import (
 func CreateArgs(ipBin string, spec TunnelSpec) []string {
 	argv := []string{ipBin, "link", "add", "name", spec.Name, "type", spec.Kind}
 
+	switch {
+	case IsERSPANKind(spec.Kind):
+		return appendErspanArgs(argv, spec)
+	case IsBareUDPKind(spec.Kind):
+		return appendBareUDPArgs(argv, spec)
+	case IsGREFamilyKind(spec.Kind):
+		return appendGREArgs(argv, spec)
+	default:
+		// IPIP and SIT share the plain tunnel form: local/remote, ttl, tos and
+		// path MTU discovery, with no key or checksum fields.
+		return appendPlainTunnelArgs(argv, spec)
+	}
+}
+
+// appendCommonTunnelArgs adds the attributes every tunnel kind here carries:
+// the endpoints, the TTL, the type of service and path MTU discovery, and the
+// optional bind device. They are stated explicitly for the reasons CreateArgs
+// documents.
+func appendCommonTunnelArgs(argv []string, spec TunnelSpec) []string {
 	if spec.Local != "" {
 		argv = append(argv, "local", spec.Local)
 	}
 	if spec.Remote != "" {
 		argv = append(argv, "remote", spec.Remote)
 	}
+	argv = append(argv, "ttl", ttlWord(spec.Ttl))
+	argv = append(argv, "tos", tosWord(spec.Tos))
+	if spec.IsPathMtuDiscovery {
+		argv = append(argv, "pmtudisc")
+	} else {
+		argv = append(argv, "nopmtudisc")
+	}
+	if spec.BindDevice != "" {
+		argv = append(argv, "dev", spec.BindDevice)
+	}
+	return argv
+}
 
+// appendPlainTunnelArgs builds the `ip link add` form for IPIP and SIT.
+func appendPlainTunnelArgs(argv []string, spec TunnelSpec) []string {
+	return appendCommonTunnelArgs(argv, spec)
+}
+
+// appendErspanArgs builds the `ip link add` form for ERSPAN, a GRE variant that
+// carries its own version, index, direction and hardware identifier.
+func appendErspanArgs(argv []string, spec TunnelSpec) []string {
+	if spec.ErspanVersion != nil {
+		argv = append(argv, "erspan-version", strconv.Itoa(*spec.ErspanVersion))
+	}
+	if spec.ErspanIndex != nil {
+		argv = append(argv, "index", strconv.Itoa(*spec.ErspanIndex))
+	}
+	if spec.ErspanDirection != "" {
+		argv = append(argv, "direction", spec.ErspanDirection)
+	}
+	if spec.ErspanHardwareID != nil {
+		argv = append(argv, "hardware-id", strconv.Itoa(*spec.ErspanHardwareID))
+	}
+	return appendCommonTunnelArgs(argv, spec)
+}
+
+// appendBareUDPArgs builds the `ip link add` form for BareUDP, which carries a
+// destination port, source port and ethertype.
+func appendBareUDPArgs(argv []string, spec TunnelSpec) []string {
+	if spec.BareUDPPort != nil {
+		argv = append(argv, "port", strconv.Itoa(*spec.BareUDPPort))
+	}
+	if spec.BareUDPSrcPort != nil {
+		argv = append(argv, "src-port", strconv.Itoa(*spec.BareUDPSrcPort))
+	}
+	if spec.BareUDPEtherType != "" {
+		argv = append(argv, "ethertype", spec.BareUDPEtherType)
+	}
+	return appendCommonTunnelArgs(argv, spec)
+}
+
+// appendGREArgs builds the `ip link add` form for the GRE family, which carries
+// keys, checksum and sequence flags in addition to the common attributes.
+func appendGREArgs(argv []string, spec TunnelSpec) []string {
+	if spec.Local != "" {
+		argv = append(argv, "local", spec.Local)
+	}
+	if spec.Remote != "" {
+		argv = append(argv, "remote", spec.Remote)
+	}
 	if IsIPv6Kind(spec.Kind) {
 		hop := spec.Ttl
 		if spec.HopLimit != nil {

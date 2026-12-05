@@ -82,8 +82,18 @@ func KeepaliveUnitName(interfaceName string) string {
 // first use, so the modprobe step is a tolerated hint rather than a
 // requirement.
 func ModuleFor(kind string) string {
-	if link.IsIPv6Kind(kind) {
+	switch kind {
+	case link.KindIP6GRE, link.KindIP6GRETAP:
 		return "ip6_gre"
+	case link.KindIPIP:
+		return "ipip"
+	case link.KindSIT:
+		return "sit"
+	case link.KindERSPAN:
+		// ERSPAN is a GRE variant provided by the same module as IPv4 GRE.
+		return "ip_gre"
+	case link.KindBareUDP:
+		return "bareudp"
 	}
 	return "ip_gre"
 }

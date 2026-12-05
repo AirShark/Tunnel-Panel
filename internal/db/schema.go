@@ -87,6 +87,15 @@ var entityDDL = []string{
 		TrafficClass TEXT,
 		FlowLabel    TEXT,
 
+		ErspanVersion    INTEGER,
+		ErspanIndex      INTEGER,
+		ErspanDirection  TEXT,
+		ErspanHardwareID INTEGER,
+
+		BareUDPPort      INTEGER,
+		BareUDPSrcPort   INTEGER,
+		BareUDPEtherType TEXT,
+
 		AddressPoolID   INTEGER,
 		IsEnabled       INTEGER NOT NULL DEFAULT 1,
 		IsManaged       INTEGER NOT NULL DEFAULT 1,

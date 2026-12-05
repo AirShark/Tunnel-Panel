@@ -480,6 +480,13 @@ export default {
       txQueueLength: 'Transmit queue length',
       hopLimit: 'Hop limit',
       encapLimit: 'Encapsulation limit',
+      erspanVersion: 'ERSPAN version',
+      erspanIndex: 'ERSPAN index',
+      erspanDirection: 'ERSPAN direction',
+      erspanHardwareId: 'ERSPAN hardware identifier',
+      bareudpPort: 'BareUDP port',
+      bareudpSrcPort: 'BareUDP source port',
+      bareudpEtherType: 'BareUDP ethertype',
       persistence: 'Persistence',
       addressPool: 'Address pool',
       addresses: 'Tunnel addresses',
@@ -508,6 +515,13 @@ export default {
         'The IPv6 hop limit on the outer header, which is what TTL is called in IPv6. Between 0 and 255, where 0 means inherit. Leave empty for the kernel\'s own choice.',
       encapLimit:
         'How many further levels of encapsulation this tunnel allows inside itself. Between 0 and 255. Leave empty for the kernel\'s own choice.',
+      erspanVersion: 'The ERSPAN encapsulation version: 1 or 2.',
+      erspanIndex: 'The ERSPAN session index, between 0 and 4294967295.',
+      erspanDirection: 'Whether this end sends (ingress) or receives (egress) mirrored traffic.',
+      erspanHardwareId: 'The ERSPAN hardware identifier, between 0 and 4294967295.',
+      bareudpPort: 'The UDP destination port the tunnel sends to, between 1 and 65535.',
+      bareudpSrcPort: 'The UDP source port the tunnel sends from, between 0 and 65535.',
+      bareudpEtherType: 'The ethertype of the payload, as a hexadecimal value such as 0x88be.',
       pmtudisc: 'Let the kernel discover the path MTU and set the Don\'t-Fragment bit.',
       persistence: 'How the tunnel is recreated after a reboot.',
       monitorTarget: 'Probe this address instead of the peer address inside the tunnel.',
@@ -527,6 +541,7 @@ export default {
     },
     // Which way a checksum or sequence number is carried.
     direction: { in: 'in', out: 'out' },
+    erspanDirection: { ingress: 'Ingress', egress: 'Egress' },
   },
 
   tunnelForm: {
@@ -582,6 +597,8 @@ export default {
         'GRE key': 'GRE key',
         'GRE checksum': 'GRE checksum',
         'GRE sequence number': 'GRE sequence number',
+        'UDP header': 'UDP header',
+        'ERSPAN header': 'ERSPAN header',
       },
     },
     preview: {

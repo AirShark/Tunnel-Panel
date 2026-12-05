@@ -933,7 +933,7 @@ func TestCapabilitiesReportTheLiveLinkManager(t *testing.T) {
 	if !caps.Complete {
 		t.Fatal("with the link manager wired the capabilities must be a live probe")
 	}
-	if len(caps.TunnelTypes) != 4 {
+	if len(caps.TunnelTypes) != 8 {
 		t.Fatalf("tunnel types = %+v", caps.TunnelTypes)
 	}
 	for _, tt := range caps.TunnelTypes {

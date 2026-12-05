@@ -335,6 +335,32 @@ func parseCreate(argv []string) (link.TunnelSpec, error) {
 		case "flowlabel":
 			i++
 			spec.FlowLabel = argv[i]
+		case "erspan-version":
+			i++
+			n, _ := strconv.Atoi(argv[i])
+			spec.ErspanVersion = &n
+		case "index":
+			i++
+			n, _ := strconv.Atoi(argv[i])
+			spec.ErspanIndex = &n
+		case "direction":
+			i++
+			spec.ErspanDirection = argv[i]
+		case "hardware-id":
+			i++
+			n, _ := strconv.Atoi(argv[i])
+			spec.ErspanHardwareID = &n
+		case "port":
+			i++
+			n, _ := strconv.Atoi(argv[i])
+			spec.BareUDPPort = &n
+		case "src-port":
+			i++
+			n, _ := strconv.Atoi(argv[i])
+			spec.BareUDPSrcPort = &n
+		case "ethertype":
+			i++
+			spec.BareUDPEtherType = argv[i]
 		}
 	}
 	if spec.Name == "" || spec.Kind == "" {

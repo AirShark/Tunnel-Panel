@@ -29,6 +29,10 @@ const (
 	KindGRETAP    = "gretap"
 	KindIP6GRE    = "ip6gre"
 	KindIP6GRETAP = "ip6gretap"
+	KindIPIP      = "ipip"
+	KindSIT       = "sit"
+	KindERSPAN    = "erspan"
+	KindBareUDP   = "bareudp"
 )
 
 // Manager implementation names, reported through /system/capabilities.
@@ -51,13 +55,17 @@ var (
 
 // TunnelKinds lists every tunnel kind the panel understands, in a stable order.
 func TunnelKinds() []string {
-	return []string{KindGRE, KindGRETAP, KindIP6GRE, KindIP6GRETAP}
+	return []string{
+		KindGRE, KindGRETAP, KindIP6GRE, KindIP6GRETAP,
+		KindIPIP, KindSIT, KindERSPAN, KindBareUDP,
+	}
 }
 
 // IsTunnelKind reports whether a kind names a tunnel this panel manages.
 func IsTunnelKind(kind string) bool {
 	switch kind {
-	case KindGRE, KindGRETAP, KindIP6GRE, KindIP6GRETAP:
+	case KindGRE, KindGRETAP, KindIP6GRE, KindIP6GRETAP,
+		KindIPIP, KindSIT, KindERSPAN, KindBareUDP:
 		return true
 	}
 	return false
@@ -68,6 +76,24 @@ func IsTunnelKind(kind string) bool {
 func IsIPv6Kind(kind string) bool {
 	return kind == KindIP6GRE || kind == KindIP6GRETAP
 }
+
+// IsGREFamilyKind reports whether a kind is one of the GRE variants, which
+// carry a GRE header with optional key, checksum and sequence fields.
+func IsGREFamilyKind(kind string) bool {
+	switch kind {
+	case KindGRE, KindGRETAP, KindIP6GRE, KindIP6GRETAP:
+		return true
+	}
+	return false
+}
+
+// IsERSPANKind reports whether a kind is ERSPAN, a GRE variant with its own
+// version, index, direction and hardware identifier.
+func IsERSPANKind(kind string) bool { return kind == KindERSPAN }
+
+// IsBareUDPKind reports whether a kind is BareUDP, which carries a destination
+// port, source port and ethertype instead of a GRE header.
+func IsBareUDPKind(kind string) bool { return kind == KindBareUDP }
 
 // Address is one address on an interface.
 type Address struct {
@@ -169,6 +195,17 @@ type TunnelAttrs struct {
 	EncapLimit   *int   `json:"encap_limit,omitempty"`
 	TrafficClass string `json:"traffic_class,omitempty"`
 	FlowLabel    string `json:"flow_label,omitempty"`
+
+	// ERSPAN tunnel modes only.
+	ErspanVersion    *int   `json:"erspan_version,omitempty"`
+	ErspanIndex      *int   `json:"erspan_index,omitempty"`
+	ErspanDirection  string `json:"erspan_direction,omitempty"`
+	ErspanHardwareID *int   `json:"erspan_hardware_id,omitempty"`
+
+	// BareUDP tunnel modes only.
+	BareUDPPort      *int   `json:"bareudp_port,omitempty"`
+	BareUDPSrcPort   *int   `json:"bareudp_src_port,omitempty"`
+	BareUDPEtherType string `json:"bareudp_ethertype,omitempty"`
 }
 
 // Statistics are the interface counters (§11.2, §13.3).
@@ -287,6 +324,17 @@ type TunnelSpec struct {
 	EncapLimit   *int
 	TrafficClass string
 	FlowLabel    string
+
+	// ERSPAN tunnel modes only.
+	ErspanVersion    *int
+	ErspanIndex      *int
+	ErspanDirection  string
+	ErspanHardwareID *int
+
+	// BareUDP tunnel modes only.
+	BareUDPPort      *int
+	BareUDPSrcPort   *int
+	BareUDPEtherType string
 }
 
 // Route is one entry of the kernel routing table. The panel reads routes to

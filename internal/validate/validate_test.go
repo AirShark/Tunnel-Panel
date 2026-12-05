@@ -315,6 +315,13 @@ func TestNumericBounds(t *testing.T) {
 		{"tunnel number above 65535", "tunnel_number", func(in *TunnelInput) { in.TunnelNumber = i64(65536) }},
 		{"hop limit out of range", "hop_limit", func(in *TunnelInput) { in.HopLimit = i64(256) }},
 		{"type of service nonsense", "tos", func(in *TunnelInput) { in.Tos = "banana" }},
+		{"erspan version out of range", "erspan_version", func(in *TunnelInput) { in.ErspanVersion = i64(3) }},
+		{"erspan index out of range", "erspan_index", func(in *TunnelInput) { in.ErspanIndex = i64(4294967296) }},
+		{"erspan hardware id out of range", "erspan_hardware_id", func(in *TunnelInput) { in.ErspanHardwareID = i64(-1) }},
+		{"erspan direction nonsense", "erspan_direction", func(in *TunnelInput) { in.ErspanDirection = "sideways" }},
+		{"bareudp port out of range", "bareudp_port", func(in *TunnelInput) { in.BareUDPPort = i64(65536) }},
+		{"bareudp source port out of range", "bareudp_src_port", func(in *TunnelInput) { in.BareUDPSrcPort = i64(-1) }},
+		{"bareudp ethertype nonsense", "bareudp_ethertype", func(in *TunnelInput) { in.BareUDPEtherType = "banana" }},
 	}
 	for _, tc := range cases {
 		in := validInput()
@@ -347,6 +354,31 @@ func TestBoundaryValuesAreAccepted(t *testing.T) {
 	in.TunnelNumber = i64(0)
 	if errs := ValidateStatic(in); !errs.Empty() {
 		t.Fatalf("boundary values were refused: %+v", errs.Fields)
+	}
+}
+
+// The ERSPAN and BareUDP specific fields are accepted at their boundaries and
+// refused outside them.
+func TestErspanAndBareUDPBoundaries(t *testing.T) {
+	erspan := validInput()
+	erspan.TunnelTypeID = model.TunnelTypeERSPAN
+	erspan.InterfaceName = "erspan-a-1"
+	erspan.ErspanVersion = i64(2)
+	erspan.ErspanIndex = i64(0)
+	erspan.ErspanDirection = "ingress"
+	erspan.ErspanHardwareID = i64(MaxFwMark)
+	if errs := ValidateStatic(erspan); !errs.Empty() {
+		t.Fatalf("boundary ERSPAN values were refused: %+v", errs.Fields)
+	}
+
+	bare := validInput()
+	bare.TunnelTypeID = model.TunnelTypeBareUDP
+	bare.InterfaceName = "bareudp-a-1"
+	bare.BareUDPPort = i64(1)
+	bare.BareUDPSrcPort = i64(0)
+	bare.BareUDPEtherType = "0x88be"
+	if errs := ValidateStatic(bare); !errs.Empty() {
+		t.Fatalf("boundary BareUDP values were refused: %+v", errs.Fields)
 	}
 }
 
@@ -628,6 +660,11 @@ func TestOverheadAcrossEveryCombination(t *testing.T) {
 		{link.KindIP6GRE, true, true, false, 52},
 		{link.KindIP6GRE, true, true, true, 56},
 		{link.KindIP6GRETAP, true, true, true, 56},
+		// The non-GRE kinds carry a fixed overhead.
+		{link.KindIPIP, false, false, false, 20},
+		{link.KindSIT, false, false, false, 20},
+		{link.KindERSPAN, false, false, false, 28},
+		{link.KindBareUDP, false, false, false, 8},
 	}
 	for _, tc := range cases {
 		got := Overhead(OverheadInput{Kind: tc.kind, HasKey: tc.key, Checksum: tc.csum, Sequence: tc.seq})

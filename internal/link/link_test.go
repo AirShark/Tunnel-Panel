@@ -88,6 +88,82 @@ func TestCreateArgsForIPv6UsesHopLimit(t *testing.T) {
 	}
 }
 
+func TestCreateArgsForNewTunnelKinds(t *testing.T) {
+	t.Run("ipip", func(t *testing.T) {
+		spec := TunnelSpec{
+			Name: "ipip-a-1", Kind: KindIPIP, Local: "203.0.113.10", Remote: "198.51.100.20",
+			Ttl: 64, Tos: "inherit",
+		}
+		got := strings.Join(CreateArgs("/sbin/ip", spec), " ")
+		want := "/sbin/ip link add name ipip-a-1 type ipip local 203.0.113.10 remote 198.51.100.20 " +
+			"ttl 64 tos inherit nopmtudisc"
+		if got != want {
+			t.Fatalf("create argv\n got: %s\nwant: %s", got, want)
+		}
+	})
+
+	t.Run("sit", func(t *testing.T) {
+		spec := TunnelSpec{
+			Name: "sit-a-1", Kind: KindSIT, Local: "203.0.113.10", Remote: "198.51.100.20",
+			Ttl: 255, Tos: "inherit", IsPathMtuDiscovery: true,
+		}
+		got := strings.Join(CreateArgs("/sbin/ip", spec), " ")
+		want := "/sbin/ip link add name sit-a-1 type sit local 203.0.113.10 remote 198.51.100.20 " +
+			"ttl 255 tos inherit pmtudisc"
+		if got != want {
+			t.Fatalf("create argv\n got: %s\nwant: %s", got, want)
+		}
+	})
+
+	t.Run("erspan", func(t *testing.T) {
+		version, index, hardware := 2, 7, 3
+		direction := "egress"
+		spec := TunnelSpec{
+			Name: "erspan-a-1", Kind: KindERSPAN, Local: "203.0.113.10", Remote: "198.51.100.20",
+			Ttl: 255, Tos: "inherit", ErspanVersion: &version, ErspanIndex: &index,
+			ErspanDirection: direction, ErspanHardwareID: &hardware,
+		}
+		got := strings.Join(CreateArgs("/sbin/ip", spec), " ")
+		want := "/sbin/ip link add name erspan-a-1 type erspan erspan-version 2 index 7 direction egress " +
+			"hardware-id 3 local 203.0.113.10 remote 198.51.100.20 ttl 255 tos inherit nopmtudisc"
+		if got != want {
+			t.Fatalf("create argv\n got: %s\nwant: %s", got, want)
+		}
+	})
+
+	t.Run("bareudp", func(t *testing.T) {
+		port, srcPort := 4556, 4557
+		spec := TunnelSpec{
+			Name: "bareudp-a-1", Kind: KindBareUDP, Local: "203.0.113.10", Remote: "198.51.100.20",
+			Ttl: 255, Tos: "inherit", BareUDPPort: &port, BareUDPSrcPort: &srcPort,
+			BareUDPEtherType: "0x88be",
+		}
+		got := strings.Join(CreateArgs("/sbin/ip", spec), " ")
+		want := "/sbin/ip link add name bareudp-a-1 type bareudp port 4556 src-port 4557 ethertype 0x88be " +
+			"local 203.0.113.10 remote 198.51.100.20 ttl 255 tos inherit nopmtudisc"
+		if got != want {
+			t.Fatalf("create argv\n got: %s\nwant: %s", got, want)
+		}
+	})
+}
+
+func TestTunnelKindsIncludeTheNewTypes(t *testing.T) {
+	for _, kind := range []string{KindIPIP, KindSIT, KindERSPAN, KindBareUDP} {
+		if !IsTunnelKind(kind) {
+			t.Fatalf("%s must be a tunnel kind", kind)
+		}
+		if IsIPv6Kind(kind) {
+			t.Fatalf("%s must not report an IPv6 underlay", kind)
+		}
+		if IsGREFamilyKind(kind) {
+			t.Fatalf("%s must not be in the GRE family", kind)
+		}
+	}
+	if !IsERSPANKind(KindERSPAN) || !IsBareUDPKind(KindBareUDP) {
+		t.Fatal("the ERSPAN and BareUDP predicates must recognise their kinds")
+	}
+}
+
 func TestAddressArgs(t *testing.T) {
 	addr := Address{Address: "172.17.7.1", PrefixLength: 30, Family: FamilyIPv4}
 	if got := strings.Join(AddAddressArgs("/sbin/ip", "gre-a-7", addr), " "); got !=

@@ -50,6 +50,8 @@ func (c *IPCommand) Capabilities() Capabilities {
 		note := ""
 		if IsIPv6Kind(kind) {
 			note = i18n.P("served here because netlink library coverage of the IPv6 GRE variants is incomplete")
+		} else if !IsGREFamilyKind(kind) {
+			note = i18n.P("served through the ip command, because the netlink library does not carry this tunnel type")
 		}
 		types[kind] = TypeSupport{Supported: available, Manager: ManagerIP, Note: note}
 	}
@@ -315,6 +317,17 @@ type ipTunnelData struct {
 	EncapLimit *flexInt `json:"encaplimit"`
 	TClass     string   `json:"tclass"`
 	FlowLabel  string   `json:"flowlabel"`
+
+	// ERSPAN only.
+	ErspanVersion    *flexInt `json:"erspan-version"`
+	ErspanIndex      *flexInt `json:"index"`
+	ErspanDirection  string   `json:"direction"`
+	ErspanHardwareID *flexInt `json:"hardware-id"`
+
+	// BareUDP only.
+	Port      *flexInt `json:"port"`
+	SrcPort   *flexInt `json:"src-port"`
+	EtherType string   `json:"ethertype"`
 }
 
 type ipLinkInfo struct {
@@ -475,6 +488,36 @@ func tunnelAttrsFrom(d ipTunnelData, ipv6 bool) *TunnelAttrs {
 			limit := d.EncapLimit.Value
 			attrs.EncapLimit = &limit
 		}
+	}
+
+	// ERSPAN attributes, read back for verification.
+	if d.ErspanVersion != nil {
+		v := d.ErspanVersion.Value
+		attrs.ErspanVersion = &v
+	}
+	if d.ErspanIndex != nil {
+		v := d.ErspanIndex.Value
+		attrs.ErspanIndex = &v
+	}
+	if d.ErspanDirection != "" {
+		attrs.ErspanDirection = d.ErspanDirection
+	}
+	if d.ErspanHardwareID != nil {
+		v := d.ErspanHardwareID.Value
+		attrs.ErspanHardwareID = &v
+	}
+
+	// BareUDP attributes, read back for verification.
+	if d.Port != nil {
+		v := d.Port.Value
+		attrs.BareUDPPort = &v
+	}
+	if d.SrcPort != nil {
+		v := d.SrcPort.Value
+		attrs.BareUDPSrcPort = &v
+	}
+	if d.EtherType != "" {
+		attrs.BareUDPEtherType = d.EtherType
 	}
 	return attrs
 }

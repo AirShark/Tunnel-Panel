@@ -890,3 +890,68 @@ func TestDeleteIsGuardedToo(t *testing.T) {
 		t.Fatal("the unit file was not removed after the takeover")
 	}
 }
+
+// The non-GRE kinds are created, verified and persisted through the same path,
+// carrying their own attributes end to end.
+func TestCreateBareUDPTunnelCarriesItsAttributes(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+
+	req := request()
+	req.TunnelTypeID = model.TunnelTypeBareUDP
+	req.InterfaceName = "bareudp-a-1"
+	req.BareUDPPort = i64(4556)
+	req.BareUDPSrcPort = i64(4557)
+	req.BareUDPEtherType = "0x88be"
+
+	result := h.mustCreate(t, req)
+	if !result.Verify.Ok {
+		t.Fatalf("verification failed: %+v", result.Verify.Failures)
+	}
+
+	observed, err := h.links.Get(ctx, "bareudp-a-1")
+	if err != nil {
+		t.Fatalf("the interface was not created: %v", err)
+	}
+	if observed.Kind != link.KindBareUDP {
+		t.Fatalf("kind = %q, want bareudp", observed.Kind)
+	}
+	if observed.Tunnel == nil || observed.Tunnel.BareUDPPort == nil || *observed.Tunnel.BareUDPPort != 4556 {
+		t.Fatalf("the BareUDP port was not carried through: %+v", observed.Tunnel)
+	}
+	if observed.Tunnel.BareUDPEtherType != "0x88be" {
+		t.Fatalf("the ethertype was not carried through: %+v", observed.Tunnel)
+	}
+}
+
+func TestCreateErspanTunnelCarriesItsAttributes(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+
+	req := request()
+	req.TunnelTypeID = model.TunnelTypeERSPAN
+	req.InterfaceName = "erspan-a-1"
+	req.ErspanVersion = i64(2)
+	req.ErspanIndex = i64(7)
+	req.ErspanDirection = "egress"
+	req.ErspanHardwareID = i64(3)
+
+	result := h.mustCreate(t, req)
+	if !result.Verify.Ok {
+		t.Fatalf("verification failed: %+v", result.Verify.Failures)
+	}
+
+	observed, err := h.links.Get(ctx, "erspan-a-1")
+	if err != nil {
+		t.Fatalf("the interface was not created: %v", err)
+	}
+	if observed.Kind != link.KindERSPAN {
+		t.Fatalf("kind = %q, want erspan", observed.Kind)
+	}
+	if observed.Tunnel == nil || observed.Tunnel.ErspanVersion == nil || *observed.Tunnel.ErspanVersion != 2 {
+		t.Fatalf("the ERSPAN version was not carried through: %+v", observed.Tunnel)
+	}
+	if observed.Tunnel.ErspanDirection != "egress" {
+		t.Fatalf("the ERSPAN direction was not carried through: %+v", observed.Tunnel)
+	}
+}

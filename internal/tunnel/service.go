@@ -343,10 +343,12 @@ func (s *Service) ApplyDefaults(ctx context.Context, in *validate.TunnelInput) e
 	if strings.TrimSpace(in.Tos) == "" {
 		in.Tos = s.settings.String("tunnel.default_tos")
 	}
-	// The default key is applied only when creating. On an update, no key is a
-	// deliberate instruction — an operator clearing the keys means it — and
-	// putting the default back would silently undo it.
-	if in.TunnelID == 0 && in.IKey == nil && in.OKey == nil {
+	// The default key is applied only when creating, and only to the GRE family:
+	// the other kinds (IPIP, SIT, ERSPAN, BareUDP) have no GRE key, so putting one
+	// on them would make the panel verify a field the kernel never carries. On an
+	// update, no key is a deliberate instruction — an operator clearing the keys
+	// means it — and putting the default back would silently undo it.
+	if in.TunnelID == 0 && in.IKey == nil && in.OKey == nil && link.IsGREFamilyKind(in.Kind()) {
 		if key := s.settings.IntPtr("tunnel.default_key"); key != nil {
 			value := *key
 			in.IKey = &value

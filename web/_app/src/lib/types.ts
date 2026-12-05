@@ -10,7 +10,16 @@
 // ---------------------------------------------------------------- lookups
 
 /** Fixed lookup identifiers, spaced by ten (internal/model/lookup.go). */
-export const TunnelType = { GRE: 10, GRETAP: 20, IP6GRE: 30, IP6GRETAP: 40 } as const
+export const TunnelType = {
+  GRE: 10,
+  GRETAP: 20,
+  IP6GRE: 30,
+  IP6GRETAP: 40,
+  IPIP: 50,
+  SIT: 60,
+  ERSPAN: 70,
+  BAREUDP: 80,
+} as const
 export const TunnelSide = { A: 10, B: 20 } as const
 export const PersistenceType = { Systemd: 10, Networkd: 20, Runtime: 30 } as const
 export const MonitorState = {
@@ -280,6 +289,17 @@ export interface Tunnel {
   traffic_class: string | null
   flow_label: string | null
 
+  // ERSPAN tunnel modes only.
+  erspan_version: number | null
+  erspan_index: number | null
+  erspan_direction: string | null
+  erspan_hardware_id: number | null
+
+  // BareUDP tunnel modes only.
+  bareudp_port: number | null
+  bareudp_src_port: number | null
+  bareudp_ethertype: string | null
+
   address_pool_id: number | null
   is_enabled: boolean
   is_managed: boolean
@@ -506,6 +526,13 @@ export interface TunnelInput {
   encap_limit: number | null
   traffic_class?: string
   flow_label?: string
+  erspan_version?: number | null
+  erspan_index?: number | null
+  erspan_direction?: string
+  erspan_hardware_id?: number | null
+  bareudp_port?: number | null
+  bareudp_src_port?: number | null
+  bareudp_ethertype?: string
   address_pool_id: number | null
   addresses: AddressInput[]
   is_enabled: boolean

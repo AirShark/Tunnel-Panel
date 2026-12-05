@@ -36,6 +36,12 @@ const (
 	CodeInvalidFwMark      = "INVALID_FWMARK"
 	CodeInvalidNumber      = "INVALID_TUNNEL_NUMBER"
 	CodeInvalidQueueLength = "INVALID_QUEUE_LENGTH"
+	// CodeInvalidErspan covers an ERSPAN version, index, direction or hardware
+	// identifier outside its accepted range or vocabulary.
+	CodeInvalidErspan = "INVALID_ERSPAN"
+	// CodeInvalidBareUDP covers a BareUDP port, source port or ethertype that is
+	// malformed or out of range.
+	CodeInvalidBareUDP = "INVALID_BAREUDP"
 	// CodeInvalidMonitorOverride covers a per-tunnel monitoring value outside
 	// the bounds the global setting it overrides declares.
 	CodeInvalidMonitorOverride = "INVALID_MONITOR_OVERRIDE"

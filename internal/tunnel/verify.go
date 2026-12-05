@@ -182,6 +182,13 @@ const (
 	paramMtu
 	paramIKey
 	paramOKey
+	paramErspanVersion
+	paramErspanIndex
+	paramErspanDirection
+	paramErspanHardwareID
+	paramBareUDPPort
+	paramBareUDPSrcPort
+	paramBareUDPEtherType
 )
 
 // mismatchClause says that one parameter is not what was asked for. Each
@@ -203,6 +210,20 @@ func mismatchClause(ctx context.Context, param int, actual, expected string) str
 		return i18n.T(ctx, "MTU is %s, not %s", actual, expected)
 	case paramIKey:
 		return i18n.T(ctx, "inbound key is %s, not %s", actual, expected)
+	case paramErspanVersion:
+		return i18n.T(ctx, "ERSPAN version is %s, not %s", actual, expected)
+	case paramErspanIndex:
+		return i18n.T(ctx, "ERSPAN index is %s, not %s", actual, expected)
+	case paramErspanDirection:
+		return i18n.T(ctx, "ERSPAN direction is %s, not %s", actual, expected)
+	case paramErspanHardwareID:
+		return i18n.T(ctx, "ERSPAN hardware identifier is %s, not %s", actual, expected)
+	case paramBareUDPPort:
+		return i18n.T(ctx, "BareUDP port is %s, not %s", actual, expected)
+	case paramBareUDPSrcPort:
+		return i18n.T(ctx, "BareUDP source port is %s, not %s", actual, expected)
+	case paramBareUDPEtherType:
+		return i18n.T(ctx, "BareUDP ethertype is %s, not %s", actual, expected)
 	default:
 		return i18n.T(ctx, "outbound key is %s, not %s", actual, expected)
 	}
@@ -246,6 +267,13 @@ func parameterChecks(ctx context.Context, desired link.TunnelSpec, observed link
 		{paramMtu, itoa(int64(desired.Mtu)), itoa(int64(observed.MTU))},
 		{paramIKey, keyText(desired.IKey), keyText(actual.IKey)},
 		{paramOKey, keyText(desired.OKey), keyText(actual.OKey)},
+		{paramErspanVersion, optText(desired.ErspanVersion), optText(actual.ErspanVersion)},
+		{paramErspanIndex, optText(desired.ErspanIndex), optText(actual.ErspanIndex)},
+		{paramErspanDirection, orNone(ctx, desired.ErspanDirection), orNone(ctx, actual.ErspanDirection)},
+		{paramErspanHardwareID, optText(desired.ErspanHardwareID), optText(actual.ErspanHardwareID)},
+		{paramBareUDPPort, optText(desired.BareUDPPort), optText(actual.BareUDPPort)},
+		{paramBareUDPSrcPort, optText(desired.BareUDPSrcPort), optText(actual.BareUDPSrcPort)},
+		{paramBareUDPEtherType, orNone(ctx, desired.BareUDPEtherType), orNone(ctx, actual.BareUDPEtherType)},
 	}
 
 	var mismatches []string
@@ -411,6 +439,14 @@ func keyText(key *uint32) string {
 		return ""
 	}
 	return fmt.Sprintf("%d", *key)
+}
+
+// optText renders an optional integer parameter, empty when unset.
+func optText(v *int) string {
+	if v == nil {
+		return ""
+	}
+	return fmt.Sprintf("%d", *v)
 }
 
 func orNone(ctx context.Context, s string) string {

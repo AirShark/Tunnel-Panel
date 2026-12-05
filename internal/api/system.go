@@ -168,7 +168,7 @@ func (s *Server) handleCapabilities(w http.ResponseWriter, r *http.Request) {
 	availability := link.Probe()
 	ctx := r.Context()
 
-	types := make([]tunnelTypeCapability, 0, 4)
+	types := make([]tunnelTypeCapability, 0, 8)
 	if s.tunnels != nil {
 		// The live answer: whichever manager would serve each type, and whether
 		// it can.
@@ -176,6 +176,8 @@ func (s *Server) handleCapabilities(w http.ResponseWriter, r *http.Request) {
 		for _, id := range []int64{
 			model.TunnelTypeGRE, model.TunnelTypeGRETAP,
 			model.TunnelTypeIP6GRE, model.TunnelTypeIP6GRETAP,
+			model.TunnelTypeIPIP, model.TunnelTypeSIT,
+			model.TunnelTypeERSPAN, model.TunnelTypeBareUDP,
 		} {
 			kind := model.TunnelTypeKind(id)
 			entry := support[kind]
@@ -190,6 +192,8 @@ func (s *Server) handleCapabilities(w http.ResponseWriter, r *http.Request) {
 		for _, id := range []int64{
 			model.TunnelTypeGRE, model.TunnelTypeGRETAP,
 			model.TunnelTypeIP6GRE, model.TunnelTypeIP6GRETAP,
+			model.TunnelTypeIPIP, model.TunnelTypeSIT,
+			model.TunnelTypeERSPAN, model.TunnelTypeBareUDP,
 		} {
 			types = append(types, tunnelTypeCapability{
 				TunnelTypeID: id, Title: strings.ToUpper(model.TunnelTypeKind(id)),

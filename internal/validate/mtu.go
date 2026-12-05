@@ -19,6 +19,15 @@ const (
 	// OuterIPv4Header and OuterIPv6Header are the outer delivery headers.
 	OuterIPv4Header = 20
 	OuterIPv6Header = 40
+	// IPIPS overhead is a bare outer IPv4 header with no GRE header.
+	IPIPOverhead = 20
+	// SITOverhead is a bare outer IPv4 header; the IPv6 inner packet is the
+	// payload, not additional encapsulation.
+	SITOverhead = 20
+	// ERSPANOverhead is the outer IPv4 header plus the ERSPAN header.
+	ERSPANOverhead = 28
+	// BareUDPOverhead is the outer IPv4 header plus the UDP header.
+	BareUDPOverhead = 8
 )
 
 // MtuBounds are the accepted MTU range (§7.3).
@@ -42,6 +51,16 @@ type OverheadInput struct {
 // 20 + 4 + 4 = 28, so the correct MTU over a 1500-byte underlay is 1472 — which
 // is what the legacy script hardcoded, and is right.
 func Overhead(in OverheadInput) int {
+	switch {
+	case link.IsBareUDPKind(in.Kind):
+		return BareUDPOverhead
+	case link.IsERSPANKind(in.Kind):
+		return ERSPANOverhead
+	case in.Kind == link.KindIPIP:
+		return IPIPOverhead
+	case in.Kind == link.KindSIT:
+		return SITOverhead
+	}
 	total := GreBaseHeader
 	if in.HasKey {
 		total += GreKeyField
@@ -118,6 +137,22 @@ func AdviseMtu(in TunnelInput, underlayDevice string, underlayMtu int) MtuAdvice
 // and said in the operator's language by said, once there is a request to take
 // the language from.
 func overheadBreakdown(in TunnelInput) []MtuTerm {
+	switch {
+	case in.IsBareUDP():
+		return []MtuTerm{
+			{Name: i18n.N("outer IPv4 header"), Bytes: OuterIPv4Header},
+			{Name: i18n.N("UDP header"), Bytes: BareUDPOverhead - OuterIPv4Header},
+		}
+	case in.IsERSPAN():
+		return []MtuTerm{
+			{Name: i18n.N("outer IPv4 header"), Bytes: OuterIPv4Header},
+			{Name: i18n.N("ERSPAN header"), Bytes: ERSPANOverhead - OuterIPv4Header},
+		}
+	case in.Kind() == link.KindIPIP:
+		return []MtuTerm{{Name: i18n.N("outer IPv4 header"), Bytes: IPIPOverhead}}
+	case in.Kind() == link.KindSIT:
+		return []MtuTerm{{Name: i18n.N("outer IPv4 header"), Bytes: SITOverhead}}
+	}
 	outer := MtuTerm{Name: i18n.N("outer IPv4 header"), Bytes: OuterIPv4Header}
 	if in.IsIPv6() {
 		outer = MtuTerm{Name: i18n.N("outer IPv6 header"), Bytes: OuterIPv6Header}

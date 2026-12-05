@@ -27,6 +27,10 @@ const (
 
 var tosRe = regexp.MustCompile(`^(inherit|0x[0-9a-fA-F]{1,2}|[0-9]{1,3})$`)
 
+// etherTypeRe accepts the hexadecimal ethertype iproute2 expects, such as
+// 0x88be or 0x0800.
+var etherTypeRe = regexp.MustCompile(`^0[xX][0-9a-fA-F]{1,4}$`)
+
 // Validator checks a tunnel request against the rules of §7.
 //
 // It owns no state of its own: kernel state comes from the link manager and
@@ -275,7 +279,48 @@ func validateNumbers(ctx context.Context, in TunnelInput, errs *Errors, partial 
 		errs.Add("encap_limit", CodeInvalidNumber,
 			i18n.T(ctx, "The encapsulation limit must be between 0 and 255."), nil)
 	}
+	validateErspan(ctx, in, errs)
+	validateBareUDP(ctx, in, errs)
 	validateMonitorOverrides(ctx, in, errs)
+}
+
+// validateErspan checks the ERSPAN-only fields. Each is optional on its own, but
+// when present must fall in its accepted range or vocabulary.
+func validateErspan(ctx context.Context, in TunnelInput, errs *Errors) {
+	if in.ErspanVersion != nil && (*in.ErspanVersion < 1 || *in.ErspanVersion > 2) {
+		errs.Add("erspan_version", CodeInvalidErspan,
+			i18n.T(ctx, "The ERSPAN version must be 1 or 2."), nil)
+	}
+	if in.ErspanIndex != nil && (*in.ErspanIndex < 0 || *in.ErspanIndex > MaxFwMark) {
+		errs.Add("erspan_index", CodeInvalidErspan,
+			i18n.T(ctx, "The ERSPAN index must be between 0 and %d.", int64(MaxFwMark)), nil)
+	}
+	if in.ErspanHardwareID != nil && (*in.ErspanHardwareID < 0 || *in.ErspanHardwareID > MaxFwMark) {
+		errs.Add("erspan_hardware_id", CodeInvalidErspan,
+			i18n.T(ctx, "The ERSPAN hardware identifier must be between 0 and %d.", int64(MaxFwMark)), nil)
+	}
+	switch strings.ToLower(strings.TrimSpace(in.ErspanDirection)) {
+	case "", "ingress", "egress":
+	default:
+		errs.Add("erspan_direction", CodeInvalidErspan,
+			i18n.T(ctx, "The ERSPAN direction must be \"ingress\" or \"egress\"."), nil)
+	}
+}
+
+// validateBareUDP checks the BareUDP-only fields.
+func validateBareUDP(ctx context.Context, in TunnelInput, errs *Errors) {
+	if in.BareUDPPort != nil && (*in.BareUDPPort < 1 || *in.BareUDPPort > 65535) {
+		errs.Add("bareudp_port", CodeInvalidBareUDP,
+			i18n.T(ctx, "The BareUDP port must be between 1 and 65535."), nil)
+	}
+	if in.BareUDPSrcPort != nil && (*in.BareUDPSrcPort < 0 || *in.BareUDPSrcPort > 65535) {
+		errs.Add("bareudp_src_port", CodeInvalidBareUDP,
+			i18n.T(ctx, "The BareUDP source port must be between 0 and 65535."), nil)
+	}
+	if ether := strings.TrimSpace(in.BareUDPEtherType); ether != "" && !etherTypeRe.MatchString(ether) {
+		errs.Add("bareudp_ethertype", CodeInvalidBareUDP,
+			i18n.T(ctx, "The BareUDP ethertype must be a hexadecimal value such as 0x88be."), nil)
+	}
 }
 
 // validateMonitorOverrides holds a per-tunnel override to the same bounds as
