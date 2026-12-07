@@ -209,6 +209,17 @@ type columnAddition struct {
 var columnAdditions = []columnAddition{
 	{"Tunnel", "DisplayName", "TEXT"},
 
+	// ERSPAN and BareUDP tunnel attributes. Every one is optional and only set
+	// for the tunnel type that carries it, so an installation that predates them
+	// reads NULL and behaves exactly as it did.
+	{"Tunnel", "ErspanVersion", "INTEGER"},
+	{"Tunnel", "ErspanIndex", "INTEGER"},
+	{"Tunnel", "ErspanDirection", "TEXT"},
+	{"Tunnel", "ErspanHardwareID", "INTEGER"},
+	{"Tunnel", "BareUDPPort", "INTEGER"},
+	{"Tunnel", "BareUDPSrcPort", "INTEGER"},
+	{"Tunnel", "BareUDPEtherType", "TEXT"},
+
 	// Monitoring a forwarding rule's destinations. Every one is optional and
 	// inherits from the rule, which inherits from the panel-wide setting, so
 	// an installation that predates them behaves exactly as it did.
