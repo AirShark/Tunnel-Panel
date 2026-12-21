@@ -89,9 +89,10 @@ func (n *Netlink) Capabilities() Capabilities {
 
 	types := map[string]TypeSupport{}
 	for _, kind := range TunnelKinds() {
+		candidates := TunnelManagerCandidates(kind)
 		if IsIPv6Kind(kind) {
 			types[kind] = TypeSupport{
-				Supported: false, Manager: ManagerIP,
+				Supported: false, Manager: ManagerIP, Candidates: candidates,
 				Note: i18n.P("served through the ip command, because netlink library coverage of the " +
 					"IPv6 GRE variants and their encapsulation limit and flow label is incomplete"),
 			}
@@ -99,13 +100,13 @@ func (n *Netlink) Capabilities() Capabilities {
 		}
 		if !IsGREFamilyKind(kind) {
 			types[kind] = TypeSupport{
-				Supported: false, Manager: ManagerIP,
+				Supported: false, Manager: ManagerIP, Candidates: candidates,
 				Note: i18n.P("served through the ip command, because the netlink library does not carry " +
 					"this tunnel type"),
 			}
 			continue
 		}
-		types[kind] = TypeSupport{Supported: available, Manager: ManagerNetlink}
+		types[kind] = TypeSupport{Supported: available, Manager: ManagerNetlink, Candidates: candidates}
 	}
 	return Capabilities{
 		Name: ManagerNetlink, Available: available, Detail: detail,

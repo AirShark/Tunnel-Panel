@@ -376,6 +376,30 @@ type TypeSupport struct {
 	Supported bool   `json:"supported"`
 	Manager   string `json:"manager"`
 	Note      string `json:"note,omitempty"`
+	// Candidates lists the manager implementations that can express this kind.
+	// Supported/Manager above still report which path is currently usable.
+	Candidates []string `json:"candidates,omitempty"`
+}
+
+// TunnelManagerCandidates returns the implementations that can express a
+// tunnel kind. It is a static matrix; live availability is reported separately.
+func TunnelManagerCandidates(kind string) []string {
+	switch kind {
+	case KindGRE, KindGRETAP:
+		return []string{ManagerNetlink, ManagerIP}
+	case KindIP6GRE, KindIP6GRETAP:
+		return []string{ManagerIP}
+	case KindIPIP:
+		return []string{ManagerNetlink, ManagerIP}
+	case KindSIT:
+		return []string{ManagerNetlink, ManagerIP}
+	case KindERSPAN:
+		return []string{ManagerIP}
+	case KindBareUDP:
+		return []string{ManagerIP}
+	default:
+		return nil
+	}
 }
 
 // Capabilities describes one link manager.

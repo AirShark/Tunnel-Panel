@@ -264,6 +264,36 @@ func TestTunnelKindsIncludeTheNewTypes(t *testing.T) {
 	}
 }
 
+func TestTunnelManagerCandidateMatrix(t *testing.T) {
+	tests := []struct {
+		kind string
+		want []string
+	}{
+		{KindGRE, []string{ManagerNetlink, ManagerIP}},
+		{KindGRETAP, []string{ManagerNetlink, ManagerIP}},
+		{KindIP6GRE, []string{ManagerIP}},
+		{KindIP6GRETAP, []string{ManagerIP}},
+		{KindIPIP, []string{ManagerNetlink, ManagerIP}},
+		{KindSIT, []string{ManagerNetlink, ManagerIP}},
+		{KindERSPAN, []string{ManagerIP}},
+		{KindBareUDP, []string{ManagerIP}},
+	}
+	for _, tt := range tests {
+		got := TunnelManagerCandidates(tt.kind)
+		if len(got) != len(tt.want) {
+			t.Fatalf("%s candidates = %v, want %v", tt.kind, got, tt.want)
+		}
+		for i := range got {
+			if got[i] != tt.want[i] {
+				t.Fatalf("%s candidates = %v, want %v", tt.kind, got, tt.want)
+			}
+		}
+	}
+	if got := TunnelManagerCandidates("unknown"); len(got) != 0 {
+		t.Fatalf("unknown kind candidates = %v, want none", got)
+	}
+}
+
 func TestAddressArgs(t *testing.T) {
 	addr := Address{Address: "172.17.7.1", PrefixLength: 30, Family: FamilyIPv4}
 	if got := strings.Join(AddAddressArgs("/sbin/ip", "gre-a-7", addr), " "); got !=

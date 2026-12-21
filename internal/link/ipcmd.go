@@ -53,7 +53,10 @@ func (c *IPCommand) Capabilities() Capabilities {
 		} else if !IsGREFamilyKind(kind) {
 			note = i18n.P("served through the ip command, because the netlink library does not carry this tunnel type")
 		}
-		types[kind] = TypeSupport{Supported: available, Manager: ManagerIP, Note: note}
+		types[kind] = TypeSupport{
+			Supported: available, Manager: ManagerIP, Note: note,
+			Candidates: TunnelManagerCandidates(kind),
+		}
 	}
 	return Capabilities{
 		Name:        ManagerIP,
