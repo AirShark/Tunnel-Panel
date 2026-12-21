@@ -104,11 +104,12 @@ func (s *Server) handleSystemInfo(w http.ResponseWriter, r *http.Request) {
 // the frontend can disable options this kernel or this build cannot serve
 // (§8.1).
 type tunnelTypeCapability struct {
-	TunnelTypeID int64  `json:"tunnel_type_id"`
-	Title        string `json:"title"`
-	Supported    bool   `json:"supported"`
-	LinkManager  string `json:"link_manager"`
-	Note         string `json:"note,omitempty"`
+	TunnelTypeID int64    `json:"tunnel_type_id"`
+	Title        string   `json:"title"`
+	Supported    bool     `json:"supported"`
+	LinkManager  string   `json:"link_manager"`
+	Note         string   `json:"note,omitempty"`
+	Candidates   []string `json:"candidates,omitempty"`
 }
 
 type persistenceCapability struct {
@@ -122,6 +123,7 @@ type toolCapability struct {
 	Name      string `json:"name"`
 	Path      string `json:"path,omitempty"`
 	Available bool   `json:"available"`
+	Version   string `json:"version,omitempty"`
 }
 
 // ruleBackendCapability reports which netfilter interface carries the panel's
@@ -149,12 +151,13 @@ type ruleBackendCapability struct {
 }
 
 type capabilitiesResponse struct {
-	TunnelTypes  []tunnelTypeCapability  `json:"tunnel_types"`
-	Persistence  []persistenceCapability `json:"persistence"`
-	LinkManagers map[string]any          `json:"link_managers"`
-	RuleBackend  ruleBackendCapability   `json:"rule_backend"`
-	Tools        []toolCapability        `json:"tools"`
-	Kernel       kernelInfo              `json:"kernel"`
+	TunnelTypes     []tunnelTypeCapability  `json:"tunnel_types"`
+	Persistence     []persistenceCapability `json:"persistence"`
+	IPRoute2Version string                  `json:"iproute2_version,omitempty"`
+	LinkManagers    map[string]any          `json:"link_managers"`
+	RuleBackend     ruleBackendCapability   `json:"rule_backend"`
+	Tools           []toolCapability        `json:"tools"`
+	Kernel          kernelInfo              `json:"kernel"`
 	// Complete reports whether every field here reflects a live runtime probe.
 	// It is false until the link manager and the persistence backends are
 	// wired, so a caller never mistakes a structural default for a measurement.
@@ -184,7 +187,7 @@ func (s *Server) handleCapabilities(w http.ResponseWriter, r *http.Request) {
 			// The title is the protocol's own name and stays as it is; the
 			// note is the link manager's sentence about it.
 			types = append(types, tunnelTypeCapability{
-				TunnelTypeID: id, Title: strings.ToUpper(kind),
+				TunnelTypeID: id, Title: strings.ToUpper(kind), Candidates: link.TunnelManagerCandidates(kind),
 				Supported: entry.Supported, LinkManager: entry.Manager, Note: i18n.Tr(ctx, entry.Note),
 			})
 		}
@@ -197,7 +200,8 @@ func (s *Server) handleCapabilities(w http.ResponseWriter, r *http.Request) {
 		} {
 			types = append(types, tunnelTypeCapability{
 				TunnelTypeID: id, Title: strings.ToUpper(model.TunnelTypeKind(id)),
-				Supported: false, Note: i18n.T(ctx, "tunnel management is not available on this instance"),
+				Candidates: link.TunnelManagerCandidates(model.TunnelTypeKind(id)),
+				Supported:  false, Note: i18n.T(ctx, "tunnel management is not available on this instance"),
 			})
 		}
 	}
@@ -224,6 +228,10 @@ func (s *Server) handleCapabilities(w http.ResponseWriter, r *http.Request) {
 			i18n.T(ctx, "configures the running kernel only and does not survive a reboot")},
 	}
 
+	iproute2Version := ""
+	if s.tunnels != nil {
+		iproute2Version = s.tunnels.Links().Capabilities().Version
+	}
 	managers := map[string]any{
 		"netlink": map[string]any{
 			"available": availability.NetlinkAvailable,
@@ -232,6 +240,7 @@ func (s *Server) handleCapabilities(w http.ResponseWriter, r *http.Request) {
 		"ip_command": map[string]any{
 			"available": s.cfg.IPBin != "",
 			"path":      s.cfg.IPBin,
+			"version":   iproute2Version,
 		},
 	}
 	activeManager := ""
@@ -241,7 +250,7 @@ func (s *Server) handleCapabilities(w http.ResponseWriter, r *http.Request) {
 	}
 
 	tools := []toolCapability{
-		{Name: "ip", Path: s.cfg.IPBin, Available: s.cfg.IPBin != ""},
+		{Name: "ip", Path: s.cfg.IPBin, Available: s.cfg.IPBin != "", Version: iproute2Version},
 		{Name: "systemctl", Path: s.cfg.SystemctlBin, Available: s.cfg.SystemctlBin != ""},
 	}
 	ruleBackend := s.ruleBackendCapabilityIn(ctx)
@@ -253,11 +262,12 @@ func (s *Server) handleCapabilities(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusOK, capabilitiesResponse{
-		TunnelTypes:  types,
-		Persistence:  persistence,
-		LinkManagers: managers,
-		RuleBackend:  ruleBackend,
-		Tools:        tools,
+		TunnelTypes:     types,
+		Persistence:     persistence,
+		IPRoute2Version: iproute2Version,
+		LinkManagers:    managers,
+		RuleBackend:     ruleBackend,
+		Tools:           tools,
 		Kernel: kernelInfo{
 			Release:       availability.KernelRelease,
 			LoadedModules: availability.LoadedModules,

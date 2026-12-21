@@ -1,6 +1,41 @@
 package link
 
-import "testing"
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/drs/gre-panel/internal/exec"
+)
+
+func TestIPRoute2VersionDetection(t *testing.T) {
+	tests := []struct {
+		name string
+		out  string
+		err  error
+		want string
+	}{
+		{name: "iproute2 standard output", out: "ip utility, iproute2-6.8.0, libbpf 1.4.0\n", want: "6.8.0"},
+		{name: "iproute2 stderr style output", out: "ip utility, iproute2-5.15.0\n", want: "5.15.0"},
+		{name: "unrecognised output", out: "ip utility version unknown", want: ""},
+		{name: "command failure", out: "ip utility", err: errors.New("failed"), want: ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			runner := exec.NewFakeRunner()
+			runner.Handler = func(argv []string) (exec.Result, error) {
+				if len(argv) != 2 || argv[0] != "/sbin/ip" || argv[1] != "-Version" {
+					t.Fatalf("argv = %v, want /sbin/ip -Version", argv)
+				}
+				return exec.Result{Stdout: tt.out}, tt.err
+			}
+			cmd := NewIPCommand("/sbin/ip", runner)
+			if got := cmd.DetectVersion(context.Background()); got != tt.want {
+				t.Errorf("DetectVersion() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
 
 // These fixtures reproduce the objects `ip -d -j link show` prints on iproute2:
 // the ERSPAN and BareUDP attributes use snake_case keys, and the hardware id and

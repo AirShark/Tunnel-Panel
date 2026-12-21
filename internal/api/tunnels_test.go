@@ -916,10 +916,12 @@ func TestCapabilitiesReportTheLiveLinkManager(t *testing.T) {
 		t.Fatalf("GET /system/capabilities = %d\nbody: %s", resp.StatusCode, body)
 	}
 	var caps struct {
-		TunnelTypes []struct {
-			TunnelTypeID int64  `json:"tunnel_type_id"`
-			Supported    bool   `json:"supported"`
-			LinkManager  string `json:"link_manager"`
+		IPRoute2Version string `json:"iproute2_version"`
+		TunnelTypes     []struct {
+			TunnelTypeID int64    `json:"tunnel_type_id"`
+			Supported    bool     `json:"supported"`
+			LinkManager  string   `json:"link_manager"`
+			Candidates   []string `json:"candidates"`
 		} `json:"tunnel_types"`
 		Persistence []struct {
 			PersistenceTypeID int64 `json:"persistence_type_id"`
@@ -936,9 +938,17 @@ func TestCapabilitiesReportTheLiveLinkManager(t *testing.T) {
 	if len(caps.TunnelTypes) != 8 {
 		t.Fatalf("tunnel types = %+v", caps.TunnelTypes)
 	}
+	if caps.IPRoute2Version != "" {
+		t.Errorf("fake manager reported iproute2 version %q, want unknown/empty", caps.IPRoute2Version)
+	}
 	for _, tt := range caps.TunnelTypes {
 		if !tt.Supported || tt.LinkManager == "" {
 			t.Fatalf("every type must be attributed to a manager: %+v", tt)
+		}
+	}
+	for _, tt := range caps.TunnelTypes {
+		if len(tt.Candidates) == 0 {
+			t.Errorf("tunnel type %d has no backend candidate matrix", tt.TunnelTypeID)
 		}
 	}
 	// Runtime persistence is always available; it configures the kernel only.

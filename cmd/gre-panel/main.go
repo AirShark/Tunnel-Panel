@@ -225,6 +225,15 @@ func run() error {
 	// root and without touching the host.
 	runner := exec.NewRunner()
 	links := link.Select(link.Options{IPBin: cfg.IPBin, Runner: runner, DevMode: cfg.DevMode})
+	if ipcmd, ok := links.(*link.Fallback); ok {
+		if command, ok := ipcmd.Secondary.(*link.IPCommand); ok {
+			if version := command.DetectVersion(startupCtx); version != "" {
+				log.Info("detected iproute2", "version", version, "path", cfg.IPBin)
+			} else if cfg.IPBin != "" {
+				log.Warn("iproute2 version could not be detected", "path", cfg.IPBin)
+			}
+		}
+	}
 	renderer := persist.NewRenderer(cfg.IPBin, lookupBinary("modprobe", persist.DefaultModprobeBin),
 		lookupBinary("ping", persist.DefaultPingBin))
 	persistStore := persist.NewStore(cfg.SystemdDir, cfg.NetworkdDir, cfg.SystemctlBin, runner)

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -21,8 +22,30 @@ import (
 // suspected. It is slower than netlink and spawns a process per call, so it is
 // the fallback, not the default.
 type IPCommand struct {
-	Bin    string
-	Runner exec.Runner
+	Bin     string
+	Runner  exec.Runner
+	version string
+}
+
+var iproute2VersionRE = regexp.MustCompile(`(?i)\biproute2-([0-9]+(?:\.[0-9]+){1,3}(?:[-+~.][A-Za-z0-9.-]+)?)`)
+
+// DetectVersion reads the version string once; an absent or unfamiliar answer
+// is non-fatal and leaves capabilities unknown rather than blocking startup.
+func (c *IPCommand) DetectVersion(ctx context.Context) string {
+	if c.Bin == "" {
+		return ""
+	}
+	res, err := c.run(ctx, c.Bin, "-Version")
+	if err != nil {
+		return ""
+	}
+	output := res.Stdout + "\n" + res.Stderr
+	match := iproute2VersionRE.FindStringSubmatch(output)
+	if len(match) != 2 {
+		return ""
+	}
+	c.version = match[1]
+	return c.version
 }
 
 // NewIPCommand returns a manager driving the given `ip` binary.
@@ -62,6 +85,7 @@ func (c *IPCommand) Capabilities() Capabilities {
 		Name:        ManagerIP,
 		Available:   available,
 		Detail:      detail,
+		Version:     c.version,
 		TunnelTypes: types,
 		// `ip monitor` could stream events, but that means owning a long-lived
 		// child process; the netlink subscription is the supported path.
@@ -657,6 +681,7 @@ func (f *Fallback) Capabilities() Capabilities {
 		merged.TunnelTypes[kind] = p
 	}
 	merged.Available = primary.Available || secondary.Available
+	merged.Version = secondary.Version
 	return merged
 }
 
