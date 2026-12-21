@@ -384,7 +384,11 @@ describe('changing something that needs the tunnel rebuilt', () => {
       { tunnel_type_id: TunnelType.IPIP, title: 'IPIP', supported: true, state: 'unknown' },
       { tunnel_type_id: TunnelType.ERSPAN, title: 'ERSPAN', supported: false, state: 'unsupported', note: 'missing type' },
     ])
-    render(wrapDialog(<TunnelFormDialog open onOpenChange={() => {}} tunnel={existing} />))
+    render(wrapDialog(
+      <TooltipProvider>
+        <TunnelFormDialog open onOpenChange={() => {}} tunnel={existing} />
+      </TooltipProvider>,
+    ))
 
     fireEvent.click(await screen.findByRole('combobox', { name: /tunnel type/i }))
     expect(await screen.findByRole('option', { name: /erspan/i })).toBeDisabled()
