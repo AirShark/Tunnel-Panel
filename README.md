@@ -100,9 +100,19 @@ Each tunnel appears in the breakdown under the name you gave it, and clicking it
 
 ## Tunnels that are verified, not assumed
 
-Create, edit, enable, disable, restart, reapply and delete GRE, GRETAP, IP6GRE and IP6GRETAP
-tunnels. Nothing is reported working because a command exited zero: after every apply the panel
-reads the interface back out of the kernel and checks it against what was asked for.
+Create, edit, enable, disable, restart, reapply and delete GRE, GRETAP, IP6GRE, IP6GRETAP, IPIP,
+SIT, ERSPAN and BareUDP tunnels. Nothing is reported working because a command exited zero: after
+every apply the panel reads the interface back out of the kernel and checks it against what was
+asked for.
+
+The panel checks the installed `iproute2` version and asks `ip` for read-only per-type help at
+startup. Its capabilities endpoint reports which manager can serve each type and whether support
+was confirmed, rejected or could not be determined. GRE/GRETAP, IPIP and SIT can use netlink;
+IP6GRE/IP6GRETAP, ERSPAN and BareUDP use the `ip` command fallback. If `iproute2` is missing, the
+panel still starts and keeps netlink-backed types available. Types that need `iproute2` are shown
+as unavailable when the command is missing or explicitly rejects them. An inconclusive probe is
+shown as unknown; the server makes a final check when applying the tunnel and reports kernel or
+`iproute2` errors without marking the tunnel applied.
 
 ![The tunnel list](docs/screenshots/04-tunnels.png)
 
@@ -268,7 +278,7 @@ most translated panels come apart. Adding a language needs no code change.
 
 | | |
 |---|---|
-| **Tunnels** | GRE, GRETAP, IP6GRE, IP6GRETAP · create, edit, enable, disable, restart, reapply, delete · systemd, networkd or runtime persistence · plan preview with rollback and post-apply verification · pairing codes with the side flipped · drift detection and adoption of tunnels the panel did not create |
+| **Tunnels** | GRE, GRETAP, IP6GRE, IP6GRETAP, IPIP, SIT, ERSPAN, BareUDP · create, edit, enable, disable, restart, reapply, delete · systemd, networkd or runtime persistence · plan preview with rollback and post-apply verification · pairing codes with the side flipped · drift detection and adoption of tunnels the panel did not create |
 | **Addressing** | Address pools with capacity and usage · automatic per-tunnel allocation or manual addresses · several addresses per tunnel · overlap and conflict validation before anything is applied |
 | **Monitoring** | Native ICMP, one socket per tunnel, no subprocess · rolling window with late-reply revision · hysteresis on state changes · TCP knock when ICMP is filtered · per-tunnel thresholds · history for an hour, a day, a week or a month · every transition kept with its reason |
 | **Port forwarding** | TCP, UDP or both · single ports and port ranges · several destinations with round-robin, source-hash or weighted balancing · masquerade, SNAT or none · MSS clamping · per-source connection limits and connection rate limits · allowed source ranges and shared source lists · rule ordering that decides which rule wins |
