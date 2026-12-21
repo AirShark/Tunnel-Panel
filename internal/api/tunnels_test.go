@@ -922,6 +922,7 @@ func TestCapabilitiesReportTheLiveLinkManager(t *testing.T) {
 			Supported    bool     `json:"supported"`
 			LinkManager  string   `json:"link_manager"`
 			Candidates   []string `json:"candidates"`
+			State        string   `json:"state"`
 		} `json:"tunnel_types"`
 		Persistence []struct {
 			PersistenceTypeID int64 `json:"persistence_type_id"`
@@ -949,6 +950,9 @@ func TestCapabilitiesReportTheLiveLinkManager(t *testing.T) {
 	for _, tt := range caps.TunnelTypes {
 		if len(tt.Candidates) == 0 {
 			t.Errorf("tunnel type %d has no backend candidate matrix", tt.TunnelTypeID)
+		}
+		if tt.State != link.CapabilitySupported {
+			t.Errorf("fake manager state for tunnel type %d = %q, want supported", tt.TunnelTypeID, tt.State)
 		}
 	}
 	// Runtime persistence is always available; it configures the kernel only.

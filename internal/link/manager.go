@@ -57,6 +57,7 @@ func MergeCapabilities(managers ...LinkManager) map[string]TypeSupport {
 			Manager:    "",
 			Note:       i18n.P("no link manager can serve this type"),
 			Candidates: TunnelManagerCandidates(kind),
+			State:      CapabilityUnknown,
 		}
 	}
 	for _, m := range managers {

@@ -320,6 +320,30 @@ func TestMergeCapabilitiesPrefersUsableManagerAndPreservesUnknownState(t *testin
 	}
 }
 
+func TestMissingIPCommandDoesNotDisableNetlinkTunnelKinds(t *testing.T) {
+	primary := capabilityManager{CapabilitiesValue: Capabilities{
+		Name: ManagerNetlink, Available: true,
+		TunnelTypes: map[string]TypeSupport{
+			KindIPIP: {Supported: true, Manager: ManagerNetlink, State: CapabilitySupported},
+			KindSIT:  {Supported: true, Manager: ManagerNetlink, State: CapabilitySupported},
+			KindERSPAN: {
+				Supported: false, Manager: ManagerIP, State: CapabilityUnknown,
+				Candidates: TunnelManagerCandidates(KindERSPAN),
+			},
+		},
+	}}
+	noIP := NewIPCommand("", exec.NewFakeRunner())
+	got := MergeCapabilities(primary, noIP)
+	for _, kind := range []string{KindIPIP, KindSIT} {
+		if !got[kind].Supported || got[kind].Manager != ManagerNetlink {
+			t.Errorf("%s should remain available without iproute2: %+v", kind, got[kind])
+		}
+	}
+	if got[KindERSPAN].Supported || got[KindERSPAN].State != CapabilityUnknown {
+		t.Errorf("ERSPAN without iproute2 should be unavailable/unknown: %+v", got[KindERSPAN])
+	}
+}
+
 func TestFallbackCreateStopsBeforeMutationWhenEveryProbeRejectsType(t *testing.T) {
 	primary := NewFake()
 	primary.UnsupportedKinds[KindERSPAN] = true
