@@ -379,7 +379,14 @@ type TypeSupport struct {
 	// Candidates lists the manager implementations that can express this kind.
 	// Supported/Manager above still report which path is currently usable.
 	Candidates []string `json:"candidates,omitempty"`
+	State      string   `json:"state,omitempty"`
 }
+
+const (
+	CapabilitySupported   = "supported"
+	CapabilityUnsupported = "unsupported"
+	CapabilityUnknown     = "unknown"
+)
 
 // TunnelManagerCandidates returns the implementations that can express a
 // tunnel kind. It is a static matrix; live availability is reported separately.

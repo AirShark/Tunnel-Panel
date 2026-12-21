@@ -294,6 +294,52 @@ func TestTunnelManagerCandidateMatrix(t *testing.T) {
 	}
 }
 
+func TestMergeCapabilitiesPrefersUsableManagerAndPreservesUnknownState(t *testing.T) {
+	manager := capabilityManager{CapabilitiesValue: Capabilities{
+		Name: ManagerNetlink, Available: true,
+		TunnelTypes: map[string]TypeSupport{
+			KindIPIP: {Supported: true, Manager: ManagerNetlink, State: CapabilitySupported},
+		},
+	}}
+	ipManager := capabilityManager{CapabilitiesValue: Capabilities{
+		Name: ManagerIP, Available: true,
+		TunnelTypes: map[string]TypeSupport{
+			KindERSPAN:  {Supported: true, Manager: ManagerIP, State: CapabilitySupported},
+			KindBareUDP: {Supported: true, Manager: ManagerIP, State: CapabilityUnknown},
+		},
+	}}
+	got := MergeCapabilities(manager, ipManager)
+	if !got[KindIPIP].Supported || got[KindIPIP].Manager != ManagerNetlink || got[KindIPIP].State != CapabilitySupported {
+		t.Errorf("IPIP capability = %+v, want working netlink", got[KindIPIP])
+	}
+	if !got[KindERSPAN].Supported || got[KindERSPAN].Manager != ManagerIP || got[KindERSPAN].State != CapabilitySupported {
+		t.Errorf("ERSPAN capability = %+v, want working ip manager", got[KindERSPAN])
+	}
+	if !got[KindBareUDP].Supported || got[KindBareUDP].State != CapabilityUnknown {
+		t.Errorf("unknown BareUDP capability must remain offered but marked unknown: %+v", got[KindBareUDP])
+	}
+}
+
+type capabilityManager struct{ CapabilitiesValue Capabilities }
+
+func (m capabilityManager) Name() string                            { return m.CapabilitiesValue.Name }
+func (m capabilityManager) Capabilities() Capabilities              { return m.CapabilitiesValue }
+func (capabilityManager) List(context.Context) ([]Link, error)      { return nil, nil }
+func (capabilityManager) Get(context.Context, string) (Link, error) { return Link{}, nil }
+func (capabilityManager) Routes(context.Context) ([]Route, error)   { return nil, nil }
+func (capabilityManager) Statistics(context.Context, string) (Statistics, error) {
+	return Statistics{}, nil
+}
+func (capabilityManager) Create(context.Context, TunnelSpec) error             { return nil }
+func (capabilityManager) Delete(context.Context, string) error                 { return nil }
+func (capabilityManager) SetMTU(context.Context, string, int) error            { return nil }
+func (capabilityManager) SetTxQueueLength(context.Context, string, int) error  { return nil }
+func (capabilityManager) SetUp(context.Context, string) error                  { return nil }
+func (capabilityManager) SetDown(context.Context, string) error                { return nil }
+func (capabilityManager) AddAddress(context.Context, string, Address) error    { return nil }
+func (capabilityManager) RemoveAddress(context.Context, string, Address) error { return nil }
+func (capabilityManager) Subscribe(context.Context) (<-chan Event, error)      { return nil, nil }
+
 func TestAddressArgs(t *testing.T) {
 	addr := Address{Address: "172.17.7.1", PrefixLength: 30, Family: FamilyIPv4}
 	if got := strings.Join(AddAddressArgs("/sbin/ip", "gre-a-7", addr), " "); got !=

@@ -110,6 +110,7 @@ type tunnelTypeCapability struct {
 	LinkManager  string   `json:"link_manager"`
 	Note         string   `json:"note,omitempty"`
 	Candidates   []string `json:"candidates,omitempty"`
+	State        string   `json:"state,omitempty"`
 }
 
 type persistenceCapability struct {
@@ -188,7 +189,7 @@ func (s *Server) handleCapabilities(w http.ResponseWriter, r *http.Request) {
 			// note is the link manager's sentence about it.
 			types = append(types, tunnelTypeCapability{
 				TunnelTypeID: id, Title: strings.ToUpper(kind), Candidates: link.TunnelManagerCandidates(kind),
-				Supported: entry.Supported, LinkManager: entry.Manager, Note: i18n.Tr(ctx, entry.Note),
+				Supported: entry.Supported, LinkManager: entry.Manager, Note: i18n.Tr(ctx, entry.Note), State: entry.State,
 			})
 		}
 	} else {
@@ -202,6 +203,7 @@ func (s *Server) handleCapabilities(w http.ResponseWriter, r *http.Request) {
 				TunnelTypeID: id, Title: strings.ToUpper(model.TunnelTypeKind(id)),
 				Candidates: link.TunnelManagerCandidates(model.TunnelTypeKind(id)),
 				Supported:  false, Note: i18n.T(ctx, "tunnel management is not available on this instance"),
+				State: link.CapabilityUnknown,
 			})
 		}
 	}

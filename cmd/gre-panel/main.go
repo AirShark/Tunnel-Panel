@@ -232,6 +232,7 @@ func run() error {
 			} else if cfg.IPBin != "" {
 				log.Warn("iproute2 version could not be detected", "path", cfg.IPBin)
 			}
+			command.DetectCapabilities(startupCtx)
 		}
 	}
 	renderer := persist.NewRenderer(cfg.IPBin, lookupBinary("modprobe", persist.DefaultModprobeBin),

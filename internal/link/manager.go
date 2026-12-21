@@ -65,10 +65,25 @@ func MergeCapabilities(managers ...LinkManager) map[string]TypeSupport {
 		}
 		caps := m.Capabilities()
 		for kind, support := range caps.TunnelTypes {
-			if existing, ok := out[kind]; ok && existing.Supported {
+			existing, ok := out[kind]
+			if ok && existing.Supported {
 				continue
 			}
 			if support.Supported {
+				if support.State == "" {
+					support.State = CapabilitySupported
+				}
+				out[kind] = support
+				continue
+			}
+			if ok && existing.State != CapabilityUnsupported {
+				if support.State == CapabilityUnsupported {
+					out[kind] = support
+				} else if existing.State == CapabilityUnknown {
+					existing.State = CapabilityUnknown
+					out[kind] = existing
+				}
+			} else if !ok {
 				out[kind] = support
 			}
 		}

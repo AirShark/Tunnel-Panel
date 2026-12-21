@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/drs/gre-panel/internal/exec"
 	"github.com/drs/gre-panel/internal/i18n"
@@ -22,12 +23,16 @@ import (
 // suspected. It is slower than netlink and spawns a process per call, so it is
 // the fallback, not the default.
 type IPCommand struct {
-	Bin     string
-	Runner  exec.Runner
-	version string
+	Bin       string
+	Runner    exec.Runner
+	version   string
+	probeMu   sync.RWMutex
+	typeProbe map[string]string
 }
 
 var iproute2VersionRE = regexp.MustCompile(`(?i)\biproute2-([0-9]+(?:\.[0-9]+){1,3}(?:[-+~.][A-Za-z0-9.-]+)?)`)
+var iproute2UnknownTypeRE = regexp.MustCompile(`(?i)(unknown (device )?type|not supported|is not supported)`)
+var iproute2TypeHelpRE = regexp.MustCompile(`(?im)^\s*(usage:|type:|options:)`)
 
 // DetectVersion reads the version string once; an absent or unfamiliar answer
 // is non-fatal and leaves capabilities unknown rather than blocking startup.
@@ -46,6 +51,45 @@ func (c *IPCommand) DetectVersion(ctx context.Context) string {
 	}
 	c.version = match[1]
 	return c.version
+}
+
+// ProbeTunnelType asks iproute2 for read-only per-type help. A non-zero exit
+// naming an unknown type is a positive unsupported result; all other failures
+// and unfamiliar output remain unknown rather than guessing.
+func (c *IPCommand) ProbeTunnelType(ctx context.Context, kind string) string {
+	if !IsTunnelKind(kind) || c.Bin == "" {
+		return CapabilityUnknown
+	}
+	res, err := c.run(ctx, c.Bin, "link", "help", kind)
+	output := res.Stdout + "\n" + res.Stderr
+	if iproute2UnknownTypeRE.MatchString(output) {
+		return CapabilityUnsupported
+	}
+	if err == nil && iproute2TypeHelpRE.MatchString(output) {
+		return CapabilitySupported
+	}
+	return CapabilityUnknown
+}
+
+// DetectCapabilities performs the non-mutating type probes once during
+// startup. Failed/unknown probes do not block the panel from starting.
+func (c *IPCommand) DetectCapabilities(ctx context.Context) {
+	probes := make(map[string]string, len(TunnelKinds()))
+	for _, kind := range TunnelKinds() {
+		probes[kind] = c.ProbeTunnelType(ctx, kind)
+	}
+	c.probeMu.Lock()
+	c.typeProbe = probes
+	c.probeMu.Unlock()
+}
+
+func (c *IPCommand) probedType(kind string) string {
+	c.probeMu.RLock()
+	defer c.probeMu.RUnlock()
+	if state, ok := c.typeProbe[kind]; ok {
+		return state
+	}
+	return CapabilityUnknown
 }
 
 // NewIPCommand returns a manager driving the given `ip` binary.
@@ -76,9 +120,10 @@ func (c *IPCommand) Capabilities() Capabilities {
 		} else if !IsGREFamilyKind(kind) {
 			note = i18n.P("served through the ip command, because the netlink library does not carry this tunnel type")
 		}
+		state := c.probedType(kind)
 		types[kind] = TypeSupport{
-			Supported: available, Manager: ManagerIP, Note: note,
-			Candidates: TunnelManagerCandidates(kind),
+			Supported: available && state != CapabilityUnsupported, Manager: ManagerIP, Note: note,
+			Candidates: TunnelManagerCandidates(kind), State: state,
 		}
 	}
 	return Capabilities{

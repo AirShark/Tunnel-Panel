@@ -37,6 +37,35 @@ func TestIPRoute2VersionDetection(t *testing.T) {
 	}
 }
 
+func TestProbeTunnelTypeCommandSupport(t *testing.T) {
+	tests := []struct {
+		name string
+		out  string
+		err  error
+		want string
+	}{
+		{name: "help lists type", out: "Usage: ip link add TYPE [ OPTIONS ]\nType: erspan\n", want: CapabilitySupported},
+		{name: "unknown type", out: "Error: Unknown device type.\n", err: errors.New("exit 255"), want: CapabilityUnsupported},
+		{name: "unrecognised successful output", out: "some new ip output", want: CapabilityUnknown},
+		{name: "runner error", err: errors.New("exec failed"), want: CapabilityUnknown},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			runner := exec.NewFakeRunner()
+			runner.Handler = func(argv []string) (exec.Result, error) {
+				if len(argv) != 4 || argv[0] != "/sbin/ip" || argv[1] != "link" || argv[2] != "help" || argv[3] != KindERSPAN {
+					t.Fatalf("argv = %v, want /sbin/ip link help erspan", argv)
+				}
+				return exec.Result{Stdout: tt.out}, tt.err
+			}
+			cmd := NewIPCommand("/sbin/ip", runner)
+			if got := cmd.ProbeTunnelType(context.Background(), KindERSPAN); got != tt.want {
+				t.Errorf("ProbeTunnelType() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 // These fixtures reproduce the objects `ip -d -j link show` prints on iproute2:
 // the ERSPAN and BareUDP attributes use snake_case keys, and the hardware id and
 // firewall mark are rendered as hexadecimal strings.
