@@ -86,6 +86,33 @@ func TestInstallRollsBackWhenTheSwapFails(t *testing.T) {
 	}
 }
 
+func TestInstallFailurePreservesAnExistingRecoveryCopy(t *testing.T) {
+	dir := t.TempDir()
+	live := filepath.Join(dir, "panel.db")
+	previous := live + ".previous"
+	uploaded := filepath.Join(dir, "upload.db")
+	for path, value := range map[string]string{
+		live: "live database", previous: "older recovery database", uploaded: "replacement",
+	} {
+		if err := os.WriteFile(path, []byte(value), 0o600); err != nil {
+			t.Fatalf("writing %s failed: %v", path, err)
+		}
+	}
+	if err := install(live, uploaded, func(string, os.FileMode) error {
+		return errors.New("injected chmod failure")
+	}); err == nil {
+		t.Fatal("Install succeeded despite injected chmod failure")
+	}
+	gotLive, err := os.ReadFile(live)
+	if err != nil || string(gotLive) != "live database" {
+		t.Fatalf("live database after rollback = %q, err=%v", gotLive, err)
+	}
+	gotPrevious, err := os.ReadFile(previous)
+	if err != nil || string(gotPrevious) != "older recovery database" {
+		t.Fatalf("recovery copy after rollback = %q, err=%v", gotPrevious, err)
+	}
+}
+
 func TestInstallRollbackRestoresCommittedWAL(t *testing.T) {
 	dir := t.TempDir()
 	live := filepath.Join(dir, "panel.db")

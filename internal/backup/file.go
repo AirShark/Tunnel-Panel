@@ -187,30 +187,67 @@ func install(livePath, uploaded string, chmod func(string, os.FileMode) error) e
 	previous := livePath + ".previous"
 	previousWAL := previous + "-wal"
 	previousSHM := previous + "-shm"
-	for _, path := range []string{previous, previousWAL, previousSHM} {
-		if err := removeIfExists(path); err != nil {
-			return i18n.Errorf(ctx, "clearing the previous backup %s: %w", path, err)
+	oldBase := previous + ".restore-old"
+	stagedBase := livePath + ".restore-staged"
+	oldPaths := []string{oldBase, oldBase + "-wal", oldBase + "-shm"}
+	stagedPaths := []string{stagedBase, stagedBase + "-wal", stagedBase + "-shm"}
+	for _, path := range append(oldPaths, stagedPaths...) {
+		if _, err := os.Stat(path); err == nil {
+			return i18n.Errorf(ctx, "a previous restore is incomplete; refusing to overwrite %s", path)
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return i18n.Errorf(ctx, "checking restore staging path %s: %w", path, err)
 		}
 	}
 
 	// Preserve the SQLite file and its journals as one logical database. A
 	// committed transaction may still live only in -wal; keeping only the main
 	// file would make rollback lose data even though the file rename succeeded.
-	pairs := [][2]string{
-		{livePath, previous},
-		{livePath + "-wal", previousWAL},
-		{livePath + "-shm", previousSHM},
+	oldPairs := [][2]string{
+		{previous, oldBase}, {previousWAL, oldBase + "-wal"}, {previousSHM, oldBase + "-shm"},
 	}
-	movedAside := make([]bool, len(pairs))
-	for i, pair := range pairs {
+	stagedPairs := [][2]string{
+		{livePath, stagedBase}, {livePath + "-wal", stagedBase + "-wal"}, {livePath + "-shm", stagedBase + "-shm"},
+	}
+	oldMoved := make([]bool, len(oldPairs))
+	stagedMoved := make([]bool, len(stagedPairs))
+	// Move the existing recovery copy out of the way, never delete it before
+	// the live database has been safely staged.
+	for i, pair := range oldPairs {
 		if err := renameIfExists(pair[0], pair[1]); err != nil {
-			if rollbackErr := restorePrevious(livePath, pairs, movedAside); rollbackErr != nil {
+			if rollbackErr := moveBack(oldPairs, oldMoved); rollbackErr != nil {
+				return i18n.Errorf(ctx, "moving the previous backup failed (%v), and it could not be restored: %w", err, rollbackErr)
+			}
+			return i18n.Errorf(ctx, "moving the previous backup aside: %w", err)
+		}
+		if _, err := os.Stat(pair[1]); err == nil {
+			oldMoved[i] = true
+		}
+	}
+	for i, pair := range stagedPairs {
+		if err := renameIfExists(pair[0], pair[1]); err != nil {
+			_ = moveBack(oldPairs, oldMoved)
+			if rollbackErr := moveBack(stagedPairs, stagedMoved); rollbackErr != nil {
 				return i18n.Errorf(ctx, "setting the current database aside failed (%v), and its previous files could not be restored: %w", err, rollbackErr)
 			}
 			return i18n.Errorf(ctx, "setting the current database aside: %w", err)
 		}
 		if _, err := os.Stat(pair[1]); err == nil {
-			movedAside[i] = true
+			stagedMoved[i] = true
+		}
+	}
+	// Put the staged current database in the recovery slot. The old recovery
+	// copy remains in *.restore-old until the new install succeeds.
+	previousPairs := [][2]string{{stagedBase, previous}, {stagedBase + "-wal", previousWAL}, {stagedBase + "-shm", previousSHM}}
+	previousMoved := make([]bool, len(previousPairs))
+	for i, pair := range previousPairs {
+		if err := renameIfExists(pair[0], pair[1]); err != nil {
+			_ = moveBack(previousPairs, previousMoved)
+			_ = moveBack(stagedPairs, stagedMoved)
+			_ = moveBack(oldPairs, oldMoved)
+			return i18n.Errorf(ctx, "preparing the previous database copy: %w", err)
+		}
+		if _, statErr := os.Stat(pair[1]); statErr == nil {
+			previousMoved[i] = true
 		}
 	}
 
@@ -219,7 +256,7 @@ func install(livePath, uploaded string, chmod func(string, os.FileMode) error) e
 	// the only complete one, so it goes back. This is what keeps a failed
 	// restore from leaving the panel with no database at all (A3-001).
 	rollback := func(cause error) error {
-		if err := restorePrevious(livePath, pairs, movedAside); err != nil {
+		if err := rollbackInstall(livePath, previousPairs, previousMoved, stagedPairs, stagedMoved, oldPairs, oldMoved); err != nil {
 			return i18n.Errorf(ctx,
 				"the install failed (%v) and the previous database could not be restored: %w", cause, err)
 		}
@@ -236,6 +273,9 @@ func install(livePath, uploaded string, chmod func(string, os.FileMode) error) e
 	}
 	if err := chmod(livePath, 0o600); err != nil {
 		return rollback(i18n.Errorf(ctx, "setting permissions on the restored database: %w", err))
+	}
+	for _, pair := range oldPairs {
+		_ = removeIfExists(pair[1])
 	}
 	return nil
 }
@@ -264,6 +304,46 @@ func restorePrevious(livePath string, pairs [][2]string, movedAside []bool) erro
 	}
 	for i, pair := range pairs {
 		if i >= len(movedAside) || !movedAside[i] {
+			continue
+		}
+		if err := os.Rename(pair[1], pair[0]); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func moveBack(pairs [][2]string, moved []bool) error {
+	for i, pair := range pairs {
+		if i < len(moved) && moved[i] {
+			if err := os.Rename(pair[1], pair[0]); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func rollbackInstall(livePath string, previous [][2]string, previousMoved []bool, _ [][2]string, _ []bool, old [][2]string, oldMoved []bool) error {
+	for _, path := range []string{livePath, livePath + "-wal", livePath + "-shm"} {
+		if err := removeIfExists(path); err != nil {
+			return err
+		}
+	}
+	// The replacement is currently at .previous. Move the old live database
+	// back to the live paths before restoring the old recovery copy.
+	for i, pair := range previous {
+		if i >= len(previousMoved) || !previousMoved[i] {
+			continue
+		}
+		live := [3]string{livePath, livePath + "-wal", livePath + "-shm"}[i]
+		if err := os.Rename(pair[1], live); err != nil {
+			return err
+		}
+	}
+	// Restore the old recovery copy to its normal .previous names.
+	for i, pair := range old {
+		if i >= len(oldMoved) || !oldMoved[i] {
 			continue
 		}
 		if err := os.Rename(pair[1], pair[0]); err != nil {
