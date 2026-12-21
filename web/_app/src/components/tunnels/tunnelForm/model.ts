@@ -4,6 +4,7 @@ import {
   TunnelType,
   type Tunnel,
   type TunnelInput,
+  type Capabilities,
 } from '@/lib/types'
 
 export const MAX_FWMARK = 4294967295
@@ -13,6 +14,30 @@ export const MAX_ENCAP_LIMIT = 255
 export const MAX_GRE_KEY = 4294967295
 // ERSPAN carries its session id in the low ten bits of the GRE key.
 export const MAX_ERSPAN_KEY = 1023
+
+export function tunnelTypeOptions(
+  capabilities: Pick<Capabilities, 'tunnel_types'>,
+  selectedTypeID: number,
+) {
+  return capabilities.tunnel_types.map((type) => ({
+    value: String(type.tunnel_type_id),
+    label: type.title,
+    disabled: !type.supported && type.tunnel_type_id !== selectedTypeID,
+    description:
+      type.note ??
+      (type.state === 'unknown'
+        ? 'tunnel.capabilityUnknown'
+        : type.state === 'unsupported'
+          ? 'tunnel.capabilityUnsupported'
+          : undefined),
+  }))
+}
+
+export function tunnelCapabilityDescription(state: string | undefined): string | undefined {
+	if (state === 'unknown') return 'tunnel.capabilityUnknown'
+	if (state === 'unsupported') return 'tunnel.capabilityUnsupported'
+	return undefined
+}
 
 export const IPV6_TUNNEL_TYPES: number[] = [TunnelType.IP6GRE, TunnelType.IP6GRETAP]
 export const ERSPAN_TUNNEL_TYPES: number[] = [TunnelType.ERSPAN]

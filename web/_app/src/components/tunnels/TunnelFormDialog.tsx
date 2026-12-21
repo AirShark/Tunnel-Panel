@@ -50,6 +50,8 @@ import {
   numberOf,
   randomGreKey,
   resetTypeSpecificFields,
+  tunnelCapabilityDescription,
+  tunnelTypeOptions,
   toPatch,
   typeSpecificFieldApplies,
   type FormState,
@@ -421,17 +423,16 @@ export function TunnelFormDialog({
                     // coming, and none of them should need a frontend change.
                     options={
                       tunnelTypes.length
-                        ? tunnelTypes.map((type) => ({
-                            value: String(type.tunnel_type_id),
-                            label: type.title,
-                            disabled: !type.supported && type.tunnel_type_id !== form.tunnel_type_id,
-                            description: type.note ? (
-                              <span dir="auto">{type.note}</span>
-                            ) : type.state === 'unknown' ? (
-                              t('tunnel.capabilityUnknown')
-                            ) : type.state === 'unsupported' ? (
-                              t('tunnel.capabilityUnsupported')
-                            ) : undefined,
+                        ? tunnelTypeOptions(
+                            { tunnel_types: capabilitiesQuery.data?.tunnel_types ?? [] },
+                            form.tunnel_type_id,
+                          ).map((option) => ({
+                            ...option,
+                            description: option.description
+                              ? tunnelCapabilityDescription(option.description)
+                                ? t(option.description)
+                                : <span dir="auto">{option.description}</span>
+                              : undefined,
                           }))
                         : [{ value: String(TunnelType.GRE), label: 'GRE' }]
                     }

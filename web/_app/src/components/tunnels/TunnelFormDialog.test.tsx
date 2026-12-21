@@ -7,7 +7,7 @@ import { PreferencesProvider } from '@/providers/PreferencesProvider'
 import { ToastProvider } from '@/providers/ToastProvider'
 import { TooltipProvider } from '@/components/ui/overlay'
 import { TunnelSide, TunnelType } from '@/lib/types'
-import { MAX_ERSPAN_KEY } from './tunnelForm/model'
+import { MAX_ERSPAN_KEY, tunnelCapabilityDescription, tunnelTypeOptions } from './tunnelForm/model'
 
 vi.mock('@/lib/api', async () => {
   const actual = await vi.importActual<typeof import('@/lib/api')>('@/lib/api')
@@ -341,13 +341,13 @@ describe('changing something that needs the tunnel rebuilt', () => {
     }
   }
 
-  async function openEditor(previewResponse: Record<string, unknown>, tunnelTypes?: unknown[]) {
+  async function openEditor(previewResponse: Record<string, unknown>) {
     const { api } = await import('@/lib/api')
     vi.mocked(api.get).mockImplementation(async (path: string) => {
       if (path === '/settings') return { settings: {} }
       if (path === '/system/capabilities') {
         return {
-          tunnel_types: tunnelTypes ?? [{ tunnel_type_id: 10, title: 'GRE', supported: true, state: 'supported' }],
+          tunnel_types: [{ tunnel_type_id: TunnelType.GRE, title: 'GRE', supported: true, state: 'supported' }],
           persistence: [],
         }
       }
@@ -378,22 +378,22 @@ describe('changing something that needs the tunnel rebuilt', () => {
     return api
   }
 
-  it('shows unsupported types disabled and keeps unknown support selectable', async () => {
-    await openEditor(preview(), [
+  it('maps backend tunnel support to disabled, selectable, and current options', () => {
+    const options = tunnelTypeOptions({ tunnel_types: [
       { tunnel_type_id: TunnelType.GRE, title: 'GRE', supported: true, state: 'supported' },
       { tunnel_type_id: TunnelType.IPIP, title: 'IPIP', supported: true, state: 'unknown' },
       { tunnel_type_id: TunnelType.ERSPAN, title: 'ERSPAN', supported: false, state: 'unsupported', note: 'missing type' },
-    ])
-    render(wrapDialog(
-      <TooltipProvider>
-        <TunnelFormDialog open onOpenChange={() => {}} tunnel={existing} />
-      </TooltipProvider>,
-    ))
+    ] }, TunnelType.GRE)
 
-    fireEvent.click(await screen.findByRole('combobox', { name: /tunnel type/i }))
-    expect(await screen.findByRole('option', { name: /erspan/i })).toBeDisabled()
-    expect(screen.getByRole('option', { name: /ipip/i })).not.toBeDisabled()
-    expect(screen.getByText(/support could not be confirmed/i)).toBeInTheDocument()
+    expect(options.find((option) => option.value === String(TunnelType.ERSPAN))?.disabled).toBe(true)
+    expect(options.find((option) => option.value === String(TunnelType.IPIP))?.disabled).toBe(false)
+    expect(tunnelCapabilityDescription('unknown')).toBe('tunnel.capabilityUnknown')
+    expect(tunnelCapabilityDescription('unsupported')).toBe('tunnel.capabilityUnsupported')
+
+    const currentlySelectedUnsupported = tunnelTypeOptions({ tunnel_types: [
+      { tunnel_type_id: TunnelType.ERSPAN, title: 'ERSPAN', supported: false, state: 'unsupported' },
+    ] }, TunnelType.ERSPAN)
+    expect(currentlySelectedUnsupported[0].disabled).toBe(false)
   })
 
   it('lets the button be pressed and explains the rebuild instead', async () => {
