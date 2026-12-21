@@ -64,6 +64,7 @@ jobs:
         run: |
           bash -n scripts/install.sh scripts/build-release.sh
           bash -n scripts/offline/build_bundle.sh scripts/offline/install_offline.sh scripts/offline/validate_bundle.sh
+          bash -n scripts/offline/smoke-iproute2-capabilities.sh
           shellcheck --severity=warning scripts/offline/*.sh
 
       # Ahead of the Go suite on purpose: web/dist is generated rather than
@@ -79,6 +80,12 @@ jobs:
 
       - name: Run the Go suite
         run: bash scripts/test-go.sh
+
+      - name: Smoke-test iproute2 tunnel type help
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends iproute2
+          bash scripts/offline/smoke-iproute2-capabilities.sh
 
       - name: Build the release binaries
         run: bash scripts/build-release.sh --version "${{ steps.version.outputs.version }}" --output "dist/release/${{ steps.version.outputs.version }}" --arch amd64,arm64

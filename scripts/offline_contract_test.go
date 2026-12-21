@@ -104,6 +104,20 @@ func TestBundleValidatorChecksPerBinarySidecars(t *testing.T) {
 	}
 }
 
+func TestIPRoute2CapabilitySmokeIsReadOnly(t *testing.T) {
+	script := readOfflineScript(t, "smoke-iproute2-capabilities.sh")
+	for _, required := range []string{"-Version", "link help", "ipip", "sit", "ip6gre", "erspan", "bareudp"} {
+		if !strings.Contains(script, required) {
+			t.Errorf("iproute2 smoke test does not contain %q", required)
+		}
+	}
+	for _, forbidden := range []string{"link add", "link del", "address add", "route add"} {
+		if strings.Contains(script, forbidden) {
+			t.Errorf("iproute2 capability smoke test must not mutate host networking (%q)", forbidden)
+		}
+	}
+}
+
 // TestAptIsConfinedToTheBundleRepository: every apt-get the wrapper runs
 // goes through one function that overrides apt's source configuration, so
 // the system's real sources — and the mirrors behind them — cannot be
