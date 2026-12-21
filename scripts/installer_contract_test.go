@@ -123,6 +123,28 @@ func TestTheDocumentedExitCodesAreTheOnesTheInstallerCanProduce(t *testing.T) {
 	}
 }
 
+func TestInstallerPreflightsIPRoute2AndLinuxNetworking(t *testing.T) {
+	script := readScript(t, "install.sh")
+	for _, fragment := range []string{
+		"ensure_iproute2()",
+		"command -v ip",
+		"command -v apt-get",
+		"apt-get update",
+		"apt-get install -y --no-install-recommends iproute2",
+		"diagnose_linux_networking()",
+		"ip link show",
+		"ip link help \"$kind\"",
+		"for kind in erspan bareudp",
+	} {
+		if !strings.Contains(script, fragment) {
+			t.Errorf("online installer preflight is missing %q", fragment)
+		}
+	}
+	if !strings.Contains(script, "EXIT_PACKAGES_FAILED=19") {
+		t.Error("missing package installation has no distinct documented exit code")
+	}
+}
+
 // TestTheReleaseBuildAcceptsAStampFromTheEnvironment is the regression for the
 // change that let a release built from an exported tree identify itself.
 //

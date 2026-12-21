@@ -28,6 +28,7 @@ readonly EXIT_DOWNLOAD_FAILED=15
 readonly EXIT_CHECKSUM_FAILED=16
 readonly EXIT_SERVICE_FAILED=17
 readonly EXIT_NO_CONNECTIVITY=18
+readonly EXIT_PACKAGES_FAILED=19
 
 readonly SERVICE_NAME="gre-panel"
 readonly BINARY_PATH="/usr/local/bin/gre-panel"
@@ -110,7 +111,7 @@ at the root.
 
 Exit codes: 0 ok, 10 not root, 11 unsupported OS, 12 no systemd,
 13 port in use, 14 bad arguments, 15 download failed, 16 checksum failed,
-17 service failed to start, 18 no outbound connectivity.
+17 service failed to start, 18 no outbound connectivity, 19 required packages failed.
 USAGE
 }
 
@@ -231,6 +232,48 @@ command -v systemctl >/dev/null 2>&1 || fail "$EXIT_NO_SYSTEMD" "systemd is requ
 [[ -d /run/systemd/system ]] || fail "$EXIT_NO_SYSTEMD" "systemd is not the running init system."
 
 [[ "$(uname -s)" == "Linux" ]] || fail "$EXIT_UNSUPPORTED_OS" "This panel runs on Linux only."
+
+# iproute2 is the command backend for IPv6 GRE variants, ERSPAN and BareUDP.
+# Netlink-backed types can still work without it, so absence is repaired here
+# when apt is available rather than making the panel binary fail later.
+ensure_iproute2() {
+  if command -v ip >/dev/null 2>&1; then
+    return 0
+  fi
+  command -v apt-get >/dev/null 2>&1 ||
+    fail "$EXIT_PACKAGES_FAILED" "The ip command is missing and apt-get is not available. Install the iproute2 package, then run this installer again."
+
+  if (( NON_INTERACTIVE == 0 && ASSUME_YES == 0 )); then
+    local reply
+    read -r -p "The ip command is missing. Install iproute2 with apt now? [Y/n] " reply </dev/tty || reply="n"
+    [[ -z "$reply" || "$reply" =~ ^[Yy]$ ]] ||
+      fail "$EXIT_PACKAGES_FAILED" "iproute2 is required for the command-backed tunnel types."
+  fi
+
+  step "Installing iproute2"
+  DEBIAN_FRONTEND=noninteractive apt-get update ||
+    fail "$EXIT_PACKAGES_FAILED" "apt-get could not refresh package indexes; install iproute2 manually."
+  DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends iproute2 ||
+    fail "$EXIT_PACKAGES_FAILED" "apt-get could not install iproute2."
+  command -v ip >/dev/null 2>&1 ||
+    fail "$EXIT_PACKAGES_FAILED" "iproute2 installed without the ip command on PATH."
+}
+
+diagnose_linux_networking() {
+  if ! ip link show >/dev/null 2>&1; then
+    warn "The ip command cannot read Linux network links. Check netlink permissions and kernel support; no kernel changes were attempted."
+  fi
+  local kind output
+  for kind in erspan bareudp; do
+    output="$(ip link help "$kind" 2>&1 || true)"
+    if grep -Eqi 'unknown (device )?type|not supported' <<<"$output"; then
+      warn "iproute2 does not advertise $kind on this host. $kind tunnels may fail until the kernel/iproute2 support is available."
+    fi
+  done
+}
+
+ensure_iproute2
+diagnose_linux_networking
 
 detect_arch() {
   case "$(uname -m)" in

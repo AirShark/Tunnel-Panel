@@ -75,7 +75,7 @@ again.
 | 11 | Unsupported OS or architecture | 17 | The service never answered |
 | 12 | systemd not present or not the init | 18 | No outbound connectivity |
 | 13 | The chosen port is already in use | | |
-| 14 | Bad arguments | | |
+| 14 | Bad arguments | 19 | Required packages could not be installed |
 
 A failed or unverified download aborts **without touching an existing installation**, and the
 success banner prints only after the health endpoint has actually answered — never on the
