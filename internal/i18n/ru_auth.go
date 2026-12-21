@@ -19,5 +19,10 @@ func init() {
 		"entry %d duplicates a proxy address":              "элемент %d дублирует адрес прокси",
 		"Restart the panel to load the restored database.": "Перезапустите панель, чтобы загрузить восстановленную базу данных.",
 		"The restored database is in place, but this panel is still serving the old one. Restart the panel to load it; until then the restore has not taken effect.": "Восстановленная база данных установлена, но панель всё ещё использует старую. Перезапустите панель, чтобы загрузить её; до этого восстановление не применено.",
+		"a previous restore is incomplete; refusing to overwrite %s":               "предыдущее восстановление не завершено; отказ перезаписывать %s",
+		"checking restore staging path %s: %w":                                     "проверка пути временного восстановления %s: %w",
+		"moving the previous backup aside: %w":                                     "перемещение предыдущей резервной копии: %w",
+		"moving the previous backup failed (%v), and it could not be restored: %w": "перемещение предыдущей резервной копии не удалось (%v), и её нельзя восстановить: %w",
+		"preparing the previous database copy: %w":                                 "подготовка предыдущей копии базы данных: %w",
 	})
 }
