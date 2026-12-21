@@ -51,6 +51,9 @@ var (
 	// ErrUnsupported means this implementation cannot serve the request. It is
 	// the signal that makes the fallback manager retry through `ip` (§8.1).
 	ErrUnsupported = errors.New("link: unsupported by this link manager")
+	// ErrTunnelTypeUnsupported means every available backend probe explicitly
+	// rejected the selected tunnel type before a mutating command was run.
+	ErrTunnelTypeUnsupported = errors.New("link: tunnel type is not supported by available backends")
 )
 
 // TunnelKinds lists every tunnel kind the panel understands, in a stable order.

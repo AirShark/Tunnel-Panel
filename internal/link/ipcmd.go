@@ -781,6 +781,16 @@ func (f *Fallback) Statistics(ctx context.Context, name string) (Statistics, err
 }
 
 func (f *Fallback) Create(ctx context.Context, spec TunnelSpec) error {
+	if !f.Forced && f.Primary != nil {
+		if err := f.Primary.Create(ctx, spec); err == nil {
+			return nil
+		} else if !errors.Is(err, ErrUnsupported) {
+			return err
+		}
+		if command, ok := f.Secondary.(*IPCommand); ok && command.ProbeTunnelType(ctx, spec.Kind) == CapabilityUnsupported {
+			return i18n.Errorf(ctx, "%w: iproute2 does not support tunnel type %s", ErrTunnelTypeUnsupported, spec.Kind)
+		}
+	}
 	return f.retry(func(m LinkManager) error { return m.Create(ctx, spec) })
 }
 

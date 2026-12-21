@@ -320,6 +320,44 @@ func TestMergeCapabilitiesPrefersUsableManagerAndPreservesUnknownState(t *testin
 	}
 }
 
+func TestFallbackCreateStopsBeforeMutationWhenEveryProbeRejectsType(t *testing.T) {
+	primary := NewFake()
+	primary.UnsupportedKinds[KindERSPAN] = true
+	runner := exec.NewFakeRunner()
+	runner.Handler = func(argv []string) (exec.Result, error) {
+		if len(argv) == 4 && argv[1] == "link" && argv[2] == "help" {
+			return exec.Result{Stderr: "Error: Unknown device type"}, errors.New("exit 255")
+		}
+		t.Fatalf("mutating command was run despite explicit unsupported probe: %v", argv)
+		return exec.Result{}, nil
+	}
+	fallback := NewFallback(primary, NewIPCommand("/sbin/ip", runner))
+	err := fallback.Create(context.Background(), TunnelSpec{Name: "erspan-test", Kind: KindERSPAN})
+	if !errors.Is(err, ErrTunnelTypeUnsupported) {
+		t.Fatalf("Create error = %v, want ErrTunnelTypeUnsupported", err)
+	}
+}
+
+func TestFallbackCreateAttemptsMutationWhenProbeIsUnknown(t *testing.T) {
+	primary := NewFake()
+	primary.UnsupportedKinds[KindERSPAN] = true
+	runner := exec.NewFakeRunner()
+	runner.Handler = func(argv []string) (exec.Result, error) {
+		if len(argv) == 4 && argv[1] == "link" && argv[2] == "help" {
+			return exec.Result{Stdout: "new iproute2 help output"}, nil
+		}
+		if len(argv) > 4 && argv[1] == "link" && argv[2] == "add" {
+			return exec.Result{}, nil
+		}
+		t.Fatalf("unexpected command: %v", argv)
+		return exec.Result{}, nil
+	}
+	fallback := NewFallback(primary, NewIPCommand("/sbin/ip", runner))
+	if err := fallback.Create(context.Background(), TunnelSpec{Name: "erspan-test", Kind: KindERSPAN}); err != nil {
+		t.Fatalf("Create with unknown probe should attempt backend and succeed in fixture: %v", err)
+	}
+}
+
 type capabilityManager struct{ CapabilitiesValue Capabilities }
 
 func (m capabilityManager) Name() string                            { return m.CapabilitiesValue.Name }
