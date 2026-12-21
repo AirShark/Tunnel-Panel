@@ -380,9 +380,9 @@ describe('changing something that needs the tunnel rebuilt', () => {
 
   it('maps backend tunnel support to disabled, selectable, and current options', () => {
     const options = tunnelTypeOptions({ tunnel_types: [
-      { tunnel_type_id: TunnelType.GRE, title: 'GRE', supported: true, state: 'supported' },
-      { tunnel_type_id: TunnelType.IPIP, title: 'IPIP', supported: true, state: 'unknown' },
-      { tunnel_type_id: TunnelType.ERSPAN, title: 'ERSPAN', supported: false, state: 'unsupported', note: 'missing type' },
+      { tunnel_type_id: TunnelType.GRE, title: 'GRE', supported: true, link_manager: 'netlink', state: 'supported' },
+      { tunnel_type_id: TunnelType.IPIP, title: 'IPIP', supported: true, link_manager: 'netlink', state: 'unknown' },
+      { tunnel_type_id: TunnelType.ERSPAN, title: 'ERSPAN', supported: false, link_manager: 'ip', state: 'unsupported', note: 'missing type' },
     ] }, TunnelType.GRE)
 
     expect(options.find((option) => option.value === String(TunnelType.ERSPAN))?.disabled).toBe(true)
@@ -391,7 +391,7 @@ describe('changing something that needs the tunnel rebuilt', () => {
     expect(tunnelCapabilityDescription('unsupported')).toBe('tunnel.capabilityUnsupported')
 
     const currentlySelectedUnsupported = tunnelTypeOptions({ tunnel_types: [
-      { tunnel_type_id: TunnelType.ERSPAN, title: 'ERSPAN', supported: false, state: 'unsupported' },
+      { tunnel_type_id: TunnelType.ERSPAN, title: 'ERSPAN', supported: false, link_manager: 'ip', state: 'unsupported' },
     ] }, TunnelType.ERSPAN)
     expect(currentlySelectedUnsupported[0].disabled).toBe(false)
   })
