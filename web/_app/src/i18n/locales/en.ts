@@ -524,9 +524,9 @@ export default {
       flowLabel:
         'The IPv6 flow label on the outer header: "inherit", a number, or a hexadecimal value such as 0x1f. Leave it as inherit unless a policy on the path reads it.',
       erspanVersion: 'The ERSPAN encapsulation version: 1 or 2.',
-      erspanIndex: 'The ERSPAN session index, between 0 and 4294967295.',
+      erspanIndex: 'For ERSPAN v1, the session index is between 1 and 1048575. It is not used by v2.',
       erspanDirection: 'Whether this end sends (ingress) or receives (egress) mirrored traffic.',
-      erspanHardwareId: 'The ERSPAN hardware identifier, between 0 and 4294967295.',
+      erspanHardwareId: 'For ERSPAN v2, the hardware identifier is between 0 and 63. It is not used by v1.',
       bareudpPort: 'The UDP destination port the tunnel sends to, between 1 and 65535.',
       bareudpSrcPort: 'The UDP source port the tunnel sends from, between 0 and 65535.',
       bareudpEtherType: 'The ethertype of the payload, as a hexadecimal value such as 0x88be.',
@@ -547,6 +547,9 @@ export default {
       Networkd: 'systemd-networkd files describe the tunnel.',
       Runtime: 'The kernel is configured now; nothing survives a reboot.',
     },
+    iproute2Version: 'Detected iproute2 version: {{version}}.',
+    capabilityUnknown: 'Support could not be confirmed; the server will check when applying.',
+    capabilityUnsupported: 'This tunnel type is not supported by the installed backend.',
     // Which way a checksum or sequence number is carried.
     direction: { in: 'in', out: 'out' },
     erspanDirection: { ingress: 'Ingress', egress: 'Egress' },

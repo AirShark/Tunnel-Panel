@@ -306,7 +306,7 @@ export function TunnelFormDialog({
       return { ...current, [key]: value }
     })
 
-  const tunnelTypes = (capabilitiesQuery.data?.tunnel_types ?? []).filter((type) => type.supported)
+  const tunnelTypes = capabilitiesQuery.data?.tunnel_types ?? []
   const persistenceOptions = capabilitiesQuery.data?.persistence ?? []
   const pools = poolsQuery.data?.pools ?? []
   const mtuAdvice = previewQuery.data?.mtu
@@ -397,7 +397,15 @@ export function TunnelFormDialog({
               )}
             </Field>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label={t('tunnel.fields.type')} error={fieldErrors['tunnel_type_id']}>
+              <Field
+                label={t('tunnel.fields.type')}
+                description={
+                  capabilitiesQuery.data?.iproute2_version
+                    ? t('tunnel.iproute2Version', { version: capabilitiesQuery.data.iproute2_version })
+                    : undefined
+                }
+                error={fieldErrors['tunnel_type_id']}
+              >
                 {(props) => (
                   <Select
                     id={props.id}
@@ -416,7 +424,14 @@ export function TunnelFormDialog({
                         ? tunnelTypes.map((type) => ({
                             value: String(type.tunnel_type_id),
                             label: type.title,
-                            description: type.note ? <span dir="auto">{type.note}</span> : undefined,
+                            disabled: !type.supported && type.tunnel_type_id !== form.tunnel_type_id,
+                            description: type.note ? (
+                              <span dir="auto">{type.note}</span>
+                            ) : type.state === 'unknown' ? (
+                              t('tunnel.capabilityUnknown')
+                            ) : type.state === 'unsupported' ? (
+                              t('tunnel.capabilityUnsupported')
+                            ) : undefined,
                           }))
                         : [{ value: String(TunnelType.GRE), label: 'GRE' }]
                     }

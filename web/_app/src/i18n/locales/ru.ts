@@ -780,9 +780,9 @@ export default {
       flowLabel:
         'Метка потока IPv6 во внешнем заголовке: «inherit», число или шестнадцатеричное значение вроде 0x1f. Оставьте inherit, если политика на пути её не читает.',
       erspanVersion: 'Версия инкапсуляции ERSPAN: 1 или 2.',
-      erspanIndex: 'Индекс сеанса ERSPAN, от 0 до 4294967295.',
+      erspanIndex: 'Для ERSPAN v1 индекс сеанса должен быть от 1 до 1048575. В v2 он не используется.',
       erspanDirection: 'Этот конец отправляет (ingress) или принимает (egress) зеркалируемый трафик.',
-      erspanHardwareId: 'Идентификатор оборудования ERSPAN, от 0 до 4294967295.',
+      erspanHardwareId: 'Для ERSPAN v2 идентификатор оборудования должен быть от 0 до 63. В v1 он не используется.',
       bareudpPort: 'UDP-порт назначения, на который отправляет туннель, от 1 до 65535.',
       bareudpSrcPort: 'Исходный UDP-порт, с которого отправляет туннель, от 0 до 65535.',
       bareudpEtherType: 'Ethertype полезной нагрузки в шестнадцатеричном виде, например 0x88be.',
@@ -798,6 +798,9 @@ export default {
       loading: 'Загрузка объяснения…',
     },
     persistence: { Systemd: 'юнит systemd', Networkd: 'systemd-networkd', Runtime: 'только Runtime' },
+    iproute2Version: 'Обнаружена версия iproute2: {{version}}.',
+    capabilityUnknown: 'Поддержку не удалось подтвердить; сервер проверит её при применении.',
+    capabilityUnsupported: 'Установленный backend не поддерживает этот тип туннеля.',
     persistenceHelp: {
       Systemd: 'Юнит systemd пересоздаёт туннель при загрузке.',
       Networkd: 'Файлы systemd-networkd описывают туннель.',

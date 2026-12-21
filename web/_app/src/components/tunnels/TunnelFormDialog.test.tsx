@@ -341,12 +341,15 @@ describe('changing something that needs the tunnel rebuilt', () => {
     }
   }
 
-  async function openEditor(previewResponse: Record<string, unknown>) {
+  async function openEditor(previewResponse: Record<string, unknown>, tunnelTypes?: unknown[]) {
     const { api } = await import('@/lib/api')
     vi.mocked(api.get).mockImplementation(async (path: string) => {
       if (path === '/settings') return { settings: {} }
       if (path === '/system/capabilities') {
-        return { tunnel_types: [{ id: 1, name: 'gre', supported: true }], persistence: [] }
+        return {
+          tunnel_types: tunnelTypes ?? [{ tunnel_type_id: 10, title: 'GRE', supported: true, state: 'supported' }],
+          persistence: [],
+        }
       }
       if (path === '/pools') return { pools: [] }
       if (path === '/tunnels') return { tunnels: [] }
@@ -374,6 +377,20 @@ describe('changing something that needs the tunnel rebuilt', () => {
     } as any)
     return api
   }
+
+  it('shows unsupported types disabled and keeps unknown support selectable', async () => {
+    await openEditor(preview(), [
+      { tunnel_type_id: TunnelType.GRE, title: 'GRE', supported: true, state: 'supported' },
+      { tunnel_type_id: TunnelType.IPIP, title: 'IPIP', supported: true, state: 'unknown' },
+      { tunnel_type_id: TunnelType.ERSPAN, title: 'ERSPAN', supported: false, state: 'unsupported', note: 'missing type' },
+    ])
+    render(wrapDialog(<TunnelFormDialog open onOpenChange={() => {}} tunnel={existing} />))
+
+    fireEvent.click(await screen.findByRole('combobox', { name: /tunnel type/i }))
+    expect(await screen.findByRole('option', { name: /erspan/i })).toBeDisabled()
+    expect(screen.getByRole('option', { name: /ipip/i })).not.toBeDisabled()
+    expect(screen.getByText(/support could not be confirmed/i)).toBeInTheDocument()
+  })
 
   it('lets the button be pressed and explains the rebuild instead', async () => {
     const api = await openEditor(preview())
@@ -466,7 +483,7 @@ describe('the address pool a new tunnel starts on', () => {
     vi.mocked(api.get).mockImplementation(async (path: string) => {
       if (path === '/settings') return { settings }
       if (path === '/system/capabilities') {
-        return { tunnel_types: [{ id: 1, name: 'gre', supported: true }], persistence: [] }
+        return { tunnel_types: [{ tunnel_type_id: TunnelType.GRE, title: 'GRE', supported: true, state: 'supported' }], persistence: [] }
       }
       if (path === '/pools') return { pools }
       if (path === '/tunnels') return { tunnels: [] }
@@ -544,7 +561,7 @@ describe('a pairing code naming a pool this server does not have', () => {
     vi.mocked(api.get).mockImplementation(async (path: string) => {
       if (path === '/settings') return { settings: {} }
       if (path === '/system/capabilities') {
-        return { tunnel_types: [{ id: 1, name: 'gre', supported: true }], persistence: [] }
+        return { tunnel_types: [{ tunnel_type_id: TunnelType.GRE, title: 'GRE', supported: true, state: 'supported' }], persistence: [] }
       }
       if (path === '/pools') return { pools }
       if (path === '/tunnels') return { tunnels: [] }
@@ -715,7 +732,7 @@ async function mockEditorApi(preview: unknown) {
   vi.mocked(api.get).mockImplementation(async (path: string) => {
     if (path === '/settings') return { settings: {} }
     if (path === '/system/capabilities') {
-      return { tunnel_types: [{ id: 1, name: 'gre', supported: true }], persistence: [] }
+      return { tunnel_types: [{ tunnel_type_id: TunnelType.GRE, title: 'GRE', supported: true, state: 'supported' }], persistence: [] }
     }
     if (path === '/pools') return { pools: [] }
     if (path === '/tunnels') return { tunnels: [] }

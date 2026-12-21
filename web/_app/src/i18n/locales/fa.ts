@@ -524,9 +524,9 @@ export default {
       flowLabel:
         'برچسب جریان IPv6 روی سرایند بیرونی: «inherit»، یک عدد، یا مقداری شانزده‌شانزدهی مانند 0x1f. اگر سیاستی در مسیر آن را نمی‌خواند، inherit بگذارید.',
       erspanVersion: 'نسخهٔ کپسوله‌سازی ERSPAN: ۱ یا ۲.',
-      erspanIndex: 'شاخص نشست ERSPAN، بین ۰ تا ۴۲۹۴۹۶۷۲۹۵.',
+      erspanIndex: 'برای ERSPAN نسخهٔ ۱، شاخص نشست باید بین ۱ تا ۱۰۴۸۵۷۵ باشد. در نسخهٔ ۲ استفاده نمی‌شود.',
       erspanDirection: 'این سر ترافیکِ آینه‌شده را می‌فرستد (ingress) یا می‌گیرد (egress).',
-      erspanHardwareId: 'شناسهٔ سخت‌افزار ERSPAN، بین ۰ تا ۴۲۹۴۹۶۷۲۹۵.',
+      erspanHardwareId: 'برای ERSPAN نسخهٔ ۲، شناسهٔ سخت‌افزار باید بین ۰ تا ۶۳ باشد. در نسخهٔ ۱ استفاده نمی‌شود.',
       bareudpPort: 'پورت مقصد UDP که تونل به آن می‌فرستد، بین ۱ تا ۶۵۵۳۵.',
       bareudpSrcPort: 'پورت مبدأ UDP که تونل از آن می‌فرستد، بین ۰ تا ۶۵۵۳۵.',
       bareudpEtherType: 'نوع Ether محموله، به‌صورت یک مقدار شانزده‌شانتی مانند 0x88be.',
@@ -542,6 +542,9 @@ export default {
       loading: 'در حال بارگذاری توضیح…',
     },
     persistence: { Systemd: 'یونیت systemd', Networkd: 'systemd-networkd', Runtime: 'فقط تا راه‌اندازی بعدی' },
+    iproute2Version: 'نسخهٔ شناسایی‌شدهٔ iproute2: {{version}}.',
+    capabilityUnknown: 'پشتیبانی تأیید نشد؛ سرور هنگام اعمال آن را بررسی می‌کند.',
+    capabilityUnsupported: 'این نوع تونل توسط backend نصب‌شده پشتیبانی نمی‌شود.',
     persistenceHelp: {
       Systemd: 'یک یونیت systemd تونل را هنگام بوت می‌سازد.',
       Networkd: 'فایل‌های systemd-networkd تونل را توصیف می‌کنند.',
