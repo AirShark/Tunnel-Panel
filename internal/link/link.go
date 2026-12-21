@@ -407,6 +407,7 @@ type Capabilities struct {
 	Name        string                 `json:"name"`
 	Available   bool                   `json:"available"`
 	Detail      string                 `json:"detail,omitempty"`
+	Version     string                 `json:"version,omitempty"`
 	TunnelTypes map[string]TypeSupport `json:"tunnel_types"`
 	Events      bool                   `json:"events"`
 	Statistics  bool                   `json:"statistics"`
