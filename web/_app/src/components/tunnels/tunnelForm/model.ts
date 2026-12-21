@@ -34,9 +34,9 @@ export function tunnelTypeOptions(
 }
 
 export function tunnelCapabilityDescription(state: string | undefined): string | undefined {
-	if (state === 'unknown') return 'tunnel.capabilityUnknown'
-	if (state === 'unsupported') return 'tunnel.capabilityUnsupported'
-	return undefined
+  if (state === 'unknown') return 'tunnel.capabilityUnknown'
+  if (state === 'unsupported') return 'tunnel.capabilityUnsupported'
+  return undefined
 }
 
 export const IPV6_TUNNEL_TYPES: number[] = [TunnelType.IP6GRE, TunnelType.IP6GRETAP]
