@@ -220,6 +220,7 @@ func init() {
 		// internal/link
 		"iproute2 command line with JSON output":                                                     "خط فرمان iproute2 با خروجی JSON",
 		"the ip binary was not found on this system":                                                 "فایل اجرایی ip روی این سرور پیدا نشد",
+		"%w: iproute2 does not support tunnel type %s":                                               "%w: iproute2 از نوع تونل %s پشتیبانی نمی‌کند",
 		"%w: the ip binary was not found":                                                            "%w: فایل اجرایی ip پیدا نشد",
 		"direct netlink, no process is spawned":                                                      "ارتباط مستقیم با netlink، بدون اجرای هیچ فرایندی",
 		"netlink is only available on Linux":                                                         "netlink تنها روی لینوکس در دسترس است",
